@@ -31,9 +31,12 @@ const listeners = new Set<(event: SurfaceEvent) => void>();
 
 // Every pass draws into its own render target: the drawing buffer needs no
 // depth or stencil buffer, which would take memory the size of the canvas.
+// The output pass writes opaque pixels, so premultiplied alpha changes none of
+// them, and iOS copies a premultiplied buffer into the block's canvas much
+// faster (60 frames/s instead of 43 for a 1320 × 4800 block on an iPhone).
 const CONTEXT_OPTIONS: WebGLContextAttributes = {
   antialias: false,
-  premultipliedAlpha: false,
+  premultipliedAlpha: true,
   depth: false,
   stencil: false,
 };
