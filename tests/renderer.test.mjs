@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { __internals } from "../dist/index.js";
+import { installFakeBrowser } from "./fake-browser.mjs";
+
+const { createPrograms, RibbonRenderer, QUALITY_LEVELS, ribbonPresets, renderSize } = __internals;
+const blueHour = ribbonPresets["blue-hour"];
+
+/** Renders one frame of an 800 × 450 block on a fake WebGL2 context. */
+function renderOnce(settings, devicePixelRatio = 1) {
+  installFakeBrowser();
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const renderer = new RibbonRenderer(gl, createPrograms(gl), true);
+  const quality = QUALITY_LEVELS[0];
+  renderer.render({
+    settings,
+    time: 1.5,
+    size: renderSize(800, 450, devicePixelRatio, quality.resolution, 16384),
+    quality,
+  });
+  return { gl };
+}
+
+test("blue hour draws threads, depth of field, halo, composition and output", () => {
+  const { gl } = renderOnce(blueHour);
+  assert.equal(gl.instancedDraws, 1);
+  assert.equal(gl.draws, 5);
+});
+
+test("afterglow skips the depth of field pass", () => {
+  const { gl } = renderOnce(ribbonPresets.afterglow);
+  assert.equal(gl.instancedDraws, 1);
+  assert.equal(gl.draws, 4);
+});
+
+test("a gaussian blur adds two passes, a bokeh one", () => {
+  assert.equal(renderOnce({ ...blueHour, blur: "gaussian" }).gl.draws, 7);
+  assert.equal(renderOnce({ ...blueHour, blur: "bokeh" }).gl.draws, 6);
+});
+
+test("draws one instance per thread", () => {
+  const { gl } = renderOnce(blueHour);
+  assert.equal(gl.lastInstanced.instanceCount, blueHour.threads);
+  assert.equal(gl.lastInstanced.count, 2 * (720 + 1));
+});
+
+test("the grain draws with an integer hash, not a sine hash", () => {
+  // A sine-based draw makes patterns on some graphics cards. SwiftShader
+  // computes sin at full precision, so no pixel check can catch it: the
+  // output shader's source is checked instead.
+  installFakeBrowser();
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const sources = [];
+  gl.shaderSource = (shader, source) => sources.push(source);
+  createPrograms(gl);
+  const output = sources.filter((source) => source.includes("uGrain"));
+  assert.equal(output.length, 1);
+  assert.match(output[0], /pcg3d/);
+  assert.doesNotMatch(output[0], /fract\(sin\(/);
+});
+
+test("draws the output at the device-pixel size", () => {
+  assert.deepEqual(renderOnce(blueHour, 2).gl.viewports.at(-1), [0, 0, 1600, 900]);
+});
