@@ -1,0 +1,15 @@
+node_modules
+dist
+.vite
+*.log
+*.tgz
+.shots
+.superpowers
+.test-dist
+tests/visual/out/
+
+# Local only: the twilight simulation, its sampling script, working notes.
+spike/
+scripts/sample-afterglow.mjs
+docs/superpowers/
+docs/decisions.md

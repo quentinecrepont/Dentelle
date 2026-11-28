@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".test-dist",
+    "rootDir": "src"
+  },
+  "include": ["src/index.ts", "src/settings.ts", "src/presets.ts", "src/afterglowStops.ts", "src/color.ts", "src/projection.ts", "src/shortCode.ts", "src/quality.ts", "src/adaptiveQuality.ts", "src/fallback.ts", "src/renderSize.ts"]
+}
