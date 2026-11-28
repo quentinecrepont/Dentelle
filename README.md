@@ -350,7 +350,7 @@ The script tag loads one file with no imports, so it also works when a CDN serve
 
 ## Browser support
 
-Senja needs WebGL2, which current versions of Chrome, Edge, Firefox and Safari have, on desktop and mobile. So far, I've tested it in Chrome.
+Senja needs WebGL2, which current versions of Chrome, Edge, Firefox and Safari have, on desktop and mobile. So far, I've tested it in Chrome on a PC, and on an iPhone.
 
 It uses float render targets when the browser has them (`EXT_color_buffer_float`), and 8-bit ones otherwise. Without WebGL2, you get the CSS fallback.
 

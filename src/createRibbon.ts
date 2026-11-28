@@ -42,6 +42,15 @@ const FRAME_SLACK_MS = 2.7;
  * a frame's worth, so a 75 Hz screen gets 60, and never two frames at once.
  */
 const MAX_FRAME_CREDIT_MS = FRAME_INTERVAL_MS - FRAME_SLACK_MS;
+/**
+ * Screens faster than 100 Hz also pay an early frame back on the next one.
+ * Without it, three frames of a 210 Hz screen (14.3 ms) pass the slack every
+ * time: 70 frames per second. Slower screens keep every frame they can: a
+ * debt there would skip one now and then, a visible stutter. The bar sits at
+ * 100 Hz, not 75, so that one early frame of a 70 Hz screen never passes for
+ * a fast screen; 75 to 100 Hz screens already get about 60 without the debt.
+ */
+const FAST_SCREEN_INTERVAL_MS = 1000 / 100;
 const QUALITY_MODES: readonly string[] = ["auto", "high", "medium", "low"];
 
 function validateQuality(value: unknown): RibbonQuality {
@@ -296,7 +305,12 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
         schedule();
         return;
       }
-      frameCredit = clamp(elapsed + frameCredit - FRAME_INTERVAL_MS, 0, MAX_FRAME_CREDIT_MS);
+      const fastScreen = tick > 0 && tick < FAST_SCREEN_INTERVAL_MS;
+      frameCredit = clamp(
+        elapsed + frameCredit - FRAME_INTERVAL_MS,
+        fastScreen ? -FRAME_SLACK_MS : 0,
+        MAX_FRAME_CREDIT_MS,
+      );
     }
 
     time += Math.min(MAX_FRAME_SECONDS, elapsed / 1000);

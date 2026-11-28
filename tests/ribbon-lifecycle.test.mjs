@@ -612,7 +612,10 @@ test("a still ribbon draws once, then only when something changes", () => {
   assert.ok(copies(target) > 30);
 });
 
-for (const hz of [75, 90, 120, 144]) {
+// 200, 210 and 280 Hz: three screen frames land just under 1/60 s, which the
+// jitter slack let through at about 70 frames per second until the cap paid
+// an early frame back on the next one.
+for (const hz of [75, 90, 120, 144, 165, 200, 210, 240, 280, 360]) {
   test(`draws about 60 frames per second on a ${hz} Hz screen`, () => {
     const browser = installFakeBrowser();
     const target = browser.createTarget();
@@ -626,7 +629,31 @@ for (const hz of [75, 90, 120, 144]) {
   });
 }
 
-for (const hz of [90, 144]) {
+test("draws every frame of a 65 Hz screen, so a near-60 Hz screen never stutters", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(1000, 1000 / 65);
+  const before = copies(target);
+  browser.advance(2000, 1000 / 65);
+  const perSecond = (copies(target) - before) / 2;
+  assert.ok(perSecond >= 64, `${perSecond} frames per second`);
+});
+
+test("an early frame on a 70 Hz screen does not cost the next one", () => {
+  // A frame 4.4 ms late, then one 1.3 ms early, then one on time. The early
+  // one must not pass for a fast screen, or its debt skips the on-time frame.
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(1000, 1000 / 70);
+  const before = copies(target);
+  const intervals = [18.67, 13, 1000 / 70];
+  browser.advance(18.67 + 13 + 1000 / 70 - 0.01, () => intervals.shift());
+  assert.equal(copies(target) - before, 3);
+});
+
+for (const hz of [90, 144, 210]) {
   test(`auto quality steps back up on a ${hz} Hz screen`, () => {
     const browser = installFakeBrowser();
     const ribbon = createRibbon({ target: browser.createTarget(), quality: "low" });
