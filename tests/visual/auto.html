@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Senja auto.js check</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  section { width: 640px; height: 360px; }
+</style>
+</head>
+<body>
+<!--
+  The README's script-tag usage, for the "dist/auto.js" check in checks.mjs:
+  one script, no other file. An empty data-senja gets Blue Hour; an unknown
+  value is warned about and skipped.
+-->
+<section id="empty" data-senja></section>
+<section id="invalid" data-senja="sunset"></section>
+<script type="module" src="/dist/auto.js"></script>
+</body>
+</html>

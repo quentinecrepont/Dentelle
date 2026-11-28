@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Senja harness</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  #stats {
+    position: fixed; top: 8px; left: 8px; z-index: 1; margin: 0; padding: 6px 10px;
+    font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    color: #fff; background: rgb(0 0 0 / 0.65); border-radius: 4px;
+  }
+  #stats[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="block"></div>
+<pre id="stats" hidden></pre>
+<script type="module">
+  // One ribbon on a block of a given size, for the visual checks and for
+  // measuring frames/s on real devices. Served by tests/visual/server.mjs.
+  //   ?w=1280&h=720   size of the block, in CSS pixels (default 1280 × 720)
+  //   &settings=…     a short code from encodeSettings(), or a preset name
+  //                   (default: the default preset)
+  //   &quality=…      "auto" (default), "high", "medium" or "low"
+  //   &stats          shows getMetrics() every second: frames/s and quality level
+  // The ribbon is window.ribbon; if it cannot be created, window.ribbonError
+  // holds the message.
+  import { createRibbon } from "/dist/index.js";
+
+  const params = new URLSearchParams(location.search);
+  const block = document.getElementById("block");
+  block.style.width = `${Number(params.get("w") ?? 1280)}px`;
+  block.style.height = `${Number(params.get("h") ?? 720)}px`;
+
+  try {
+    window.ribbon = createRibbon({
+      target: block,
+      preset: params.get("settings") ?? undefined,
+      quality: params.get("quality") ?? "auto",
+    });
+  } catch (error) {
+    window.ribbonError = String(error);
+    console.error(error);
+  }
+
+  if (window.ribbon && params.has("stats")) {
+    const stats = document.getElementById("stats");
+    stats.hidden = false;
+    const show = () => {
+      const { fps, qualityLevel, renderer } = window.ribbon.getMetrics();
+      stats.textContent = `${fps.toFixed(1)} frames/s · quality level ${qualityLevel} · ${renderer}`;
+    };
+    show();
+    setInterval(show, 1000);
+  }
+</script>
+</body>
+</html>
