@@ -1,0 +1,727 @@
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import * as senja from "../dist/index.js";
+import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
+
+const { encodeSettings, ribbonPresets } = senja;
+
+// The shared context lives as long as a ribbon uses it, so every test
+// destroys its ribbons to start the next one on a clean page.
+const created = [];
+function createRibbon(options) {
+  const ribbon = senja.createRibbon(options);
+  created.push(ribbon);
+  return ribbon;
+}
+afterEach(() => {
+  for (const ribbon of created.splice(0)) ribbon.destroy();
+});
+
+const copies = (target) => ribbonCanvasOf(target).getContext("2d").copies;
+
+test("draws an animated ribbon in its block", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(1000);
+  assert.ok(copies(target) >= 30);
+});
+
+test("puts the canvas behind the block content", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  const canvas = target.children[0];
+  assert.equal(canvas, ribbonCanvasOf(target));
+  assert.equal(canvas.style.zIndex, "-1");
+  assert.equal(canvas.style.pointerEvents, "none");
+  assert.equal(target.style.isolation, "isolate");
+  assert.equal(target.style.position, "relative");
+});
+
+test("several ribbons share one WebGL context", () => {
+  const browser = installFakeBrowser();
+  for (let i = 0; i < 3; i++) createRibbon({ target: browser.createTarget() });
+  assert.equal(browser.webglContexts, 1);
+});
+
+test("the context goes away with the last ribbon", () => {
+  const browser = installFakeBrowser();
+  const ribbons = [0, 1, 2].map(() => createRibbon({ target: browser.createTarget() }));
+  ribbons[0].destroy();
+  ribbons[1].destroy();
+  assert.equal(browser.canvases[0].gl.lost, false);
+  ribbons[2].destroy();
+  assert.equal(browser.canvases[0].gl.lost, true);
+  createRibbon({ target: browser.createTarget() });
+  assert.equal(browser.webglContexts, 2);
+});
+
+test("starts drawing once a zero-size target gets a size", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  target.clientHeight = 0;
+  createRibbon({ target });
+  browser.advance(500);
+  assert.equal(copies(target), 0);
+  target.clientHeight = 300;
+  browser.advance(200);
+  assert.ok(copies(target) >= 1);
+});
+
+test("pauses off screen and in hidden tabs", () => {
+  const browser = installFakeBrowser();
+  createRibbon({ target: browser.createTarget() });
+  browser.advance(100);
+  browser.setHidden(true);
+  assert.equal(browser.pendingFrames(), 0);
+  browser.setHidden(false);
+  assert.equal(browser.pendingFrames(), 1);
+});
+
+test("pauses when the block leaves the screen", () => {
+  const browser = installFakeBrowser();
+  let notify;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { notify = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    createRibbon({ target: browser.createTarget() });
+    notify([{ isIntersecting: false }]);
+    assert.equal(browser.pendingFrames(), 0);
+    notify([{ isIntersecting: true }]);
+    assert.equal(browser.pendingFrames(), 1);
+  } finally {
+    delete globalThis.IntersectionObserver;
+  }
+});
+
+test("pause and play", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  browser.advance(100);
+  ribbon.pause();
+  assert.equal(browser.pendingFrames(), 0);
+  ribbon.play();
+  assert.equal(browser.pendingFrames(), 1);
+});
+
+test("reduced motion draws one still frame", () => {
+  const browser = installFakeBrowser();
+  browser.setReducedMotion(true);
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(1000);
+  assert.equal(copies(target), 1);
+  assert.equal(browser.pendingFrames(), 0);
+
+  const other = browser.createTarget();
+  createRibbon({ target: other, respectReducedMotion: false });
+  browser.advance(1000);
+  assert.ok(copies(other) > 1);
+});
+
+test("update re-renders and validates", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  ribbon.update({ twist: 2 });
+  assert.equal(ribbon.getSettings().twist, 2);
+  assert.throws(() => ribbon.update({ background: "red" }), TypeError);
+  assert.equal(ribbon.getSettings().twist, 2);
+  ribbon.update({ preset: "afterglow" });
+  assert.equal(ribbon.getSettings().curvature, 0.25);
+  ribbon.update({ preset: "afterglow", twist: 1.5 });
+  assert.equal(ribbon.getSettings().twist, 1.5);
+});
+
+test("update re-renders a paused ribbon", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  ribbon.pause();
+  const before = copies(target);
+  ribbon.update({ twist: 2 });
+  assert.equal(copies(target), before + 1);
+  assert.equal(browser.pendingFrames(), 0);
+});
+
+test("accepts a short code as preset", () => {
+  const browser = installFakeBrowser();
+  const code = encodeSettings(ribbonPresets.afterglow);
+  const ribbon = createRibbon({ target: browser.createTarget(), preset: code });
+  assert.deepEqual(ribbon.getSettings(), ribbonPresets.afterglow);
+});
+
+test("falls back to CSS without WebGL2", () => {
+  const browser = installFakeBrowser();
+  browser.setWebGL2Available(false);
+  const target = browser.createTarget();
+  target.style.backgroundColor = "white";
+  const ribbon = createRibbon({ target });
+  assert.equal(ribbonCanvasOf(target), undefined);
+  assert.notEqual(target.style.backgroundImage, "");
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(browser.pendingFrames(), 0);
+  ribbon.destroy();
+  assert.equal(target.style.backgroundImage, "");
+  assert.equal(target.style.backgroundColor, "white");
+});
+
+test("falls back to CSS when the shaders do not compile, and frees the surface", () => {
+  const browser = installFakeBrowser();
+  const create = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "canvas") element.gl.getShaderParameter = () => false;
+    return element;
+  };
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(browser.canvases[0].gl.lost, true);
+});
+
+test("falls back to CSS when the GPU resources of the ribbon cannot be created", () => {
+  const browser = installFakeBrowser();
+  const create = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "canvas") {
+      // Programs build, then the ribbon's own textures fail.
+      const createTexture = () => null;
+      element.gl.createTexture = createTexture;
+    }
+    return element;
+  };
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(browser.canvases[0].gl.lost, true);
+  assert.equal(ribbonCanvasOf(target), undefined);
+});
+
+test("every ribbon recovers after a context restore", () => {
+  const browser = installFakeBrowser();
+  const targets = [browser.createTarget(), browser.createTarget()];
+  for (const target of targets) createRibbon({ target });
+  browser.advance(200);
+  browser.canvases[0].dispatch("webglcontextlost");
+  assert.equal(browser.pendingFrames(), 0);
+  const before = targets.map(copies);
+  browser.advance(200);
+  assert.deepEqual(targets.map(copies), before);
+  browser.canvases[0].dispatch("webglcontextrestored");
+  browser.advance(500);
+  targets.forEach((target, i) => assert.ok(copies(target) > before[i]));
+});
+
+test("a ribbon created during a context loss recovers with the others", () => {
+  const browser = installFakeBrowser();
+  const first = browser.createTarget();
+  createRibbon({ target: first });
+  const gl = browser.canvases[0].gl;
+  gl.lost = true;
+  browser.canvases[0].dispatch("webglcontextlost");
+  const late = browser.createTarget();
+  const ribbon = createRibbon({ target: late });
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  browser.advance(200);
+  assert.equal(copies(late), 0);
+  gl.lost = false;
+  browser.canvases[0].dispatch("webglcontextrestored");
+  browser.advance(300);
+  assert.ok(copies(late) > 0);
+  assert.ok(copies(first) > 0);
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+});
+
+test("ribbons fall back to CSS when a restore cannot rebuild the programs", () => {
+  const browser = installFakeBrowser();
+  const targets = [browser.createTarget(), browser.createTarget()];
+  const ribbons = targets.map((target) => createRibbon({ target }));
+  const gl = browser.canvases[0].gl;
+  browser.canvases[0].dispatch("webglcontextlost");
+  gl.failSetup = true;
+  browser.canvases[0].dispatch("webglcontextrestored");
+  for (const [i, ribbon] of ribbons.entries()) {
+    assert.equal(ribbon.getMetrics().renderer, "css");
+    assert.equal(ribbonCanvasOf(targets[i]), undefined);
+    assert.notEqual(targets[i].style.backgroundImage, "");
+  }
+  assert.equal(browser.pendingFrames(), 0);
+  // Every holder released the dead surface, so a new ribbon gets a fresh one.
+  const next = createRibbon({ target: browser.createTarget() });
+  assert.equal(next.getMetrics().renderer, "webgl2");
+  assert.equal(browser.webglContexts, 2);
+});
+
+test("destroy is idempotent and update after destroy does nothing", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  browser.advance(100);
+  const canvas = ribbonCanvasOf(target);
+  ribbon.destroy();
+  assert.doesNotThrow(() => ribbon.destroy());
+  assert.doesNotThrow(() => ribbon.update({ twist: 1 }));
+  ribbon.play();
+  ribbon.pause();
+  const before = canvas.getContext("2d").copies;
+  browser.advance(500);
+  assert.equal(canvas.getContext("2d").copies, before);
+  assert.equal(browser.pendingFrames(), 0);
+  assert.equal(ribbonCanvasOf(target), undefined);
+  assert.equal(target.style.isolation, "");
+  assert.equal(target.style.position, "");
+});
+
+test("reports metrics", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  assert.equal(ribbon.getMetrics().fps, 0);
+  browser.advance(2000);
+  const metrics = ribbon.getMetrics();
+  assert.equal(metrics.renderer, "webgl2");
+  assert.equal(metrics.qualityLevel, 0);
+  assert.ok(metrics.fps > 50 && metrics.fps < 70, String(metrics.fps));
+});
+
+test("auto quality steps down on slow frames", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget(), quality: "auto" });
+  browser.advance(2200, 1000 / 30);
+  assert.ok(ribbon.getMetrics().qualityLevel > 0);
+});
+
+test("auto quality stays at the top on steady 60 Hz frames", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  browser.advance(4000);
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+});
+
+test("fixed quality never moves", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget(), quality: "medium" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 2);
+  browser.advance(2200, 1000 / 30);
+  assert.equal(ribbon.getMetrics().qualityLevel, 2);
+});
+
+test("the thread segment count follows the level", () => {
+  const browser = installFakeBrowser();
+  createRibbon({ target: browser.createTarget(), quality: "low" });
+  browser.advance(100);
+  assert.equal(browser.canvases[0].gl.lastInstanced.count, 2 * (360 + 1));
+});
+
+test("pausing interrupts quality sampling", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  // Two slow half-second bursts never add up to a full sample across a pause.
+  for (let i = 0; i < 4; i++) {
+    browser.advance(900, 1000 / 30);
+    ribbon.pause();
+    ribbon.play();
+  }
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+});
+
+test("update switches the quality mode at once", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget(), quality: "low" });
+  ribbon.update({ quality: "high" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  ribbon.update({ quality: "medium" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 2);
+  ribbon.update({ quality: "auto" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 2);
+  browser.advance(200);
+  ribbon.update({ quality: "low" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 3);
+});
+
+test("rejects an unknown quality before touching the page", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  assert.throws(() => senja.createRibbon({ target, quality: "ultra" }), /^TypeError: senja: /);
+  assert.equal(target.children.length, 0);
+  const ribbon = createRibbon({ target });
+  assert.throws(() => ribbon.update({ quality: "ultra" }), /^TypeError: senja: /);
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+});
+
+/** Runs a slow auto session until a probe is in flight (level 3, from level 0). */
+function startProbe(target, browser) {
+  const ribbon = createRibbon({ target });
+  browser.advance(2400, 1000 / 30);
+  assert.equal(ribbon.getMetrics().qualityLevel, 3, "precondition: a probe is running");
+  return ribbon;
+}
+
+const TOP_COUNT = 2 * (720 + 1);
+
+test("a probe cut short by pause returns to its level and redraws the block", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = startProbe(target, browser);
+  const before = copies(target);
+  ribbon.pause();
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  assert.ok(copies(target) > before);
+  assert.equal(browser.canvases[0].gl.lastInstanced.count, TOP_COUNT);
+});
+
+test("update to auto during a probe does not keep the probe level", () => {
+  const browser = installFakeBrowser();
+  const ribbon = startProbe(browser.createTarget(), browser);
+  ribbon.update({ quality: "auto" });
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+});
+
+test("update to auto keeps the learned frame cadence", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  // 30 Hz display: the probe does not help, so 30 Hz becomes the baseline at level 0.
+  browser.advance(4400, 1000 / 30);
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  ribbon.update({ quality: "auto" });
+  browser.advance(2400, 1000 / 30);
+  assert.equal(ribbon.getMetrics().qualityLevel, 0, "no new probe cycle");
+});
+
+for (const [name, stop] of [
+  ["hidden tab", (browser) => browser.setHidden(true)],
+  ["destroy", (browser, ribbon) => ribbon.destroy()],
+  ["context loss", (browser) => browser.canvases[0].dispatch("webglcontextlost")],
+]) {
+  test(`a probe cut short by ${name} returns to its level`, () => {
+    const browser = installFakeBrowser();
+    const ribbon = startProbe(browser.createTarget(), browser);
+    stop(browser, ribbon);
+    assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  });
+}
+
+test("a probe cut short by leaving the screen returns to its level", () => {
+  const browser = installFakeBrowser();
+  let notify;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { notify = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const ribbon = startProbe(browser.createTarget(), browser);
+    notify([{ isIntersecting: false }]);
+    assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  } finally {
+    delete globalThis.IntersectionObserver;
+  }
+});
+
+test("a probe cut short by reduced motion returns to its level", () => {
+  const browser = installFakeBrowser();
+  const listeners = [];
+  const query = {
+    matches: false,
+    media: "(prefers-reduced-motion: reduce)",
+    addEventListener: (type, listener) => listeners.push(listener),
+    removeEventListener() {},
+  };
+  globalThis.matchMedia = () => query;
+  const ribbon = startProbe(browser.createTarget(), browser);
+  query.matches = true;
+  for (const listener of listeners) listener();
+  assert.equal(ribbon.getMetrics().qualityLevel, 0);
+});
+
+test("rejects a target that is not an element, before touching the page", () => {
+  const browser = installFakeBrowser();
+  for (const [target, got] of [[null, "null"], [".hero", 'string ".hero"'], [42, "number"], [{}, "object"]]) {
+    assert.throws(
+      () => createRibbon({ target }),
+      (error) => error instanceof TypeError && error.message === `senja: "target" must be an element (got ${got})`,
+    );
+  }
+  assert.equal(browser.document.body.children.length, 0);
+  assert.equal(browser.document.body.style.isolation, "");
+  assert.equal(browser.webglContexts, 0);
+});
+
+test("rejects a preset that is not a string", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const message = /^TypeError: senja: "preset" must be a preset name or a short code \(got number\)$/;
+  assert.throws(() => createRibbon({ target, preset: 42 }), message);
+  assert.equal(target.children.length, 0);
+  const ribbon = createRibbon({ target });
+  assert.throws(() => ribbon.update({ preset: 42 }), message);
+});
+
+test("a short code is read against the frozen s1 base", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget(), preset: "s1.eyJ0aHJlYWRzIjo5MH0" });
+  assert.deepEqual(ribbon.getSettings(), { ...ribbonPresets["blue-hour"], threads: 90 });
+});
+
+test("getSettings cannot be used to change the settings", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  const settings = ribbon.getSettings();
+  assert.ok(Object.isFrozen(settings));
+  assert.throws(() => { settings.twist = NaN; }, TypeError);
+  assert.equal(ribbon.getSettings().twist, ribbonPresets["blue-hour"].twist);
+});
+
+/** A block of `width` × `height` CSS pixels, drawn once at high quality. */
+function renderBlock(browser, width, height) {
+  const target = browser.createTarget();
+  target.clientWidth = width;
+  target.clientHeight = height;
+  createRibbon({ target, quality: "high" });
+  browser.advance(20);
+  const surface = browser.canvases[0];
+  const block = ribbonCanvasOf(target);
+  const largest = Math.max(...surface.gl.allocations.map(([w, h]) => w * h));
+  return { surface, gl: surface.gl, block, largest, copy: block.getContext("2d").lastCopy };
+}
+
+test("a block taller than the GPU allows is clamped, and the copy reads the rows rendered", () => {
+  const browser = installFakeBrowser();
+  browser.setGLLimits({ maxTextureSize: 2048, maxViewportDims: [4096, 4096], maxRenderbufferSize: 4096 });
+  const { surface, gl, block, copy } = renderBlock(browser, 800, 9000);
+  // Each side within the smallest limit, the block's shape kept.
+  assert.equal(block.height, 2048);
+  assert.equal(block.width, Math.floor((800 * 2048) / 9000));
+  assert.ok(surface.width <= 2048 && surface.height <= 2048, `${surface.width}×${surface.height}`);
+  for (const [w, h] of gl.allocations) assert.ok(w <= 2048 && h <= 2048, `texture ${w}×${h}`);
+  for (const [, , w, h] of gl.viewports) assert.ok(w <= 2048 && h <= 2048, `viewport ${w}×${h}`);
+  // The render sits at the bottom left of the drawing buffer, copied without scaling.
+  assert.equal(copy[0], surface);
+  assert.deepEqual(copy.slice(1), [
+    0, gl.drawingBufferHeight - block.height, block.width, block.height,
+    0, 0, block.width, block.height,
+  ]);
+});
+
+test("a long page stays within the pixel budgets", () => {
+  const browser = installFakeBrowser();
+  browser.window.devicePixelRatio = 2;
+  const { block, largest } = renderBlock(browser, 1440, 8000);
+  assert.ok(block.width * block.height <= 2 * 3840 * 2160, `output ${block.width}×${block.height}`);
+  assert.ok(largest <= 3840 * 2160, `largest render target ${largest} pixels`);
+  assert.ok(Math.abs(block.width / block.height - 1440 / 8000) < 0.001);
+});
+
+test("typical blocks render at their full size, up to a 4K hero", () => {
+  for (const [width, height, ratio, internal] of [
+    [800, 450, 1, [800, 450]],
+    [1440, 900, 2, [2160, 1350]],
+    [1920, 1080, 2, [2880, 1620]],
+    [3840, 2160, 1, [3840, 2160]],
+  ]) {
+    const browser = installFakeBrowser();
+    browser.window.devicePixelRatio = ratio;
+    const { gl, block, largest, copy } = renderBlock(browser, width, height);
+    assert.deepEqual([block.width, block.height], [width * ratio, height * ratio]);
+    assert.equal(largest, internal[0] * internal[1]);
+    assert.deepEqual(copy.slice(1, 5), [0, gl.drawingBufferHeight - height * ratio, width * ratio, height * ratio]);
+    for (const ribbon of created.splice(0)) ribbon.destroy();
+  }
+});
+
+test("auto quality tries a failing level again at most 3 times in a minute", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  let returns = 0;
+  let previous = ribbon.getMetrics().qualityLevel;
+  browser.advance(60_000, () => {
+    const level = ribbon.getMetrics().qualityLevel;
+    if (level === 0 && previous !== 0) returns += 1;
+    previous = level;
+    // Level 0 is too slow for this device; every other level keeps up.
+    return level === 0 ? 1000 / 30 : 1000 / 60;
+  });
+  assert.ok(returns >= 1 && returns <= 3, `level 0 tried again ${returns} times`);
+});
+
+test("asks for a context without depth or stencil buffers", () => {
+  const browser = installFakeBrowser();
+  createRibbon({ target: browser.createTarget() });
+  const options = browser.canvases[0].contextOptions;
+  assert.equal(options.depth, false);
+  assert.equal(options.stencil, false);
+});
+
+for (const [name, hide] of [
+  ["in a hidden tab", (browser) => {
+    browser.setHidden(true);
+    return () => browser.setHidden(false);
+  }],
+  ["off screen", (browser, screen) => {
+    screen.show(false);
+    return () => screen.show(true);
+  }],
+]) {
+  test(`frees its render targets ${name}, and builds them again when it shows`, () => {
+    const browser = installFakeBrowser();
+    const screen = browser.useIntersectionObserver();
+    const target = browser.createTarget();
+    createRibbon({ target });
+    browser.advance(100);
+    const { gl } = browser.canvases[0];
+    const live = gl.liveTextures;
+    assert.ok(live > 0);
+    const show = hide(browser, screen);
+    assert.equal(gl.liveTextures, 0);
+    const before = copies(target);
+    show();
+    browser.advance(100);
+    assert.equal(gl.liveTextures, live);
+    assert.ok(copies(target) > before);
+  });
+}
+
+test("a still ribbon draws once, then only when something changes", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target, speed: 0 });
+  browser.advance(1000);
+  assert.equal(copies(target), 1);
+  assert.equal(browser.pendingFrames(), 0);
+  ribbon.update({ twist: 2 });
+  assert.equal(copies(target), 2);
+  browser.window.dispatch("resize");
+  assert.equal(copies(target), 3);
+  browser.advance(1000);
+  assert.equal(copies(target), 3);
+  // Grain and iridescence move on their own, even at speed 0.
+  ribbon.update({ grain: 0.5 });
+  browser.advance(1000);
+  assert.ok(copies(target) > 30);
+});
+
+for (const hz of [75, 90, 120, 144]) {
+  test(`draws about 60 frames per second on a ${hz} Hz screen`, () => {
+    const browser = installFakeBrowser();
+    const target = browser.createTarget();
+    const ribbon = createRibbon({ target });
+    browser.advance(1000, 1000 / hz);
+    const before = copies(target);
+    browser.advance(2000, 1000 / hz);
+    const perSecond = (copies(target) - before) / 2;
+    assert.ok(perSecond >= 55 && perSecond <= 63, `${perSecond} frames per second`);
+    assert.ok(Math.abs(ribbon.getMetrics().fps - perSecond) < 3, `fps ${ribbon.getMetrics().fps}`);
+  });
+}
+
+for (const hz of [90, 144]) {
+  test(`auto quality steps back up on a ${hz} Hz screen`, () => {
+    const browser = installFakeBrowser();
+    const ribbon = createRibbon({ target: browser.createTarget(), quality: "low" });
+    ribbon.update({ quality: "auto" });
+    browser.advance(20_000, 1000 / hz);
+    assert.equal(ribbon.getMetrics().qualityLevel, 0);
+  });
+}
+
+test("a zero-size block waits for its ResizeObserver instead of polling", () => {
+  const browser = installFakeBrowser();
+  const observer = browser.useResizeObserver();
+  const target = browser.createTarget();
+  target.clientHeight = 0;
+  createRibbon({ target });
+  browser.advance(500);
+  assert.equal(browser.pendingFrames(), 0);
+  assert.equal(copies(target), 0);
+  target.clientHeight = 300;
+  observer.resize();
+  browser.advance(100);
+  assert.ok(copies(target) >= 1);
+});
+
+test("a padding change redraws the block", () => {
+  const browser = installFakeBrowser();
+  const observer = browser.useResizeObserver();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  ribbon.pause();
+  const before = copies(target);
+  // More padding on a content-box block: the canvas (inset 0, the padding
+  // box) grows, the content box does not.
+  target.clientWidth += 40;
+  observer.resizeBorderBox();
+  assert.equal(copies(target), before + 1);
+  assert.equal(ribbonCanvasOf(target).width, 840);
+});
+
+test("a context lost again right after a restore does not send the ribbon to CSS", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  browser.advance(100);
+  const [canvas] = browser.canvases;
+  canvas.dispatch("webglcontextlost");
+  canvas.dispatch("webglcontextrestored");
+  canvas.gl.lost = true; // lost again, and its event has not fired yet
+  browser.advance(100);
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  const before = copies(target);
+  browser.advance(100);
+  assert.ok(copies(target) > before);
+});
+
+test("a restore event that finds the context lost again waits for the next one", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  browser.advance(100);
+  const [canvas] = browser.canvases;
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = true;
+  canvas.dispatch("webglcontextrestored");
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  const before = copies(target);
+  browser.advance(100);
+  assert.ok(copies(target) > before);
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+});
+
+test("a frame drawn on a context lost before its event copies nothing", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(100);
+  const before = copies(target);
+  browser.canvases[0].gl.lost = true; // its drawing buffer now reads 0 × 0
+  browser.advance(100);
+  assert.equal(copies(target), before, "the last good image stays");
+});
+
+test("a ribbon that comes back on screen waits for a context lost before its event", () => {
+  const browser = installFakeBrowser();
+  const screen = browser.useIntersectionObserver();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  browser.advance(100);
+  screen.show(false);
+  const [canvas] = browser.canvases;
+  canvas.gl.lost = true;
+  screen.show(true);
+  browser.advance(100);
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  const before = copies(target);
+  browser.advance(100);
+  assert.ok(copies(target) > before);
+});
