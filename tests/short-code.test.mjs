@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ribbonPresets } from "../.test-dist/presets.js";
+import { DEFAULT_SETTINGS, resolveSettings } from "../.test-dist/settings.js";
+import { decodeSettings, encodeSettings, isShortCode, S1_BASE } from "../.test-dist/shortCode.js";
+
+test("s1 codes keep their meaning: the base they are read against never changes", () => {
+  // Blue Hour's values when the s1 format shipped. A later tune of Blue Hour
+  // must not change what existing codes mean: change the format to s2 instead.
+  assert.deepEqual(S1_BASE, {
+    threads: 56, lineWidth: 1.1, width: 0.2, amplitude: 0.2, noiseSize: 1.2,
+    noiseDetail: 3, twist: 1.1, turbulence: 0.08, turbulenceSize: 1, curvature: 0,
+    speed: 0.2, motion: "evolve", noiseType: "perlin",
+    tilt: 0, turn: 0, roll: 0, distance: 1, height: 0.62,
+    aperture: 0.15, focus: 0, blades: 2, bladeRotation: 0,
+    palette: "custom", background: "#121315", colorStops: ["#86a6dc", "#ffffff"],
+    iridescence: 0, intensity: 1, glow: 0.7, response: "punchy",
+    blur: "none", blurRadius: 14, bokehBoost: 0.6, grain: 0, grainSize: 1.3,
+  });
+  assert.ok(Object.isFrozen(S1_BASE));
+  assert.ok(Object.isFrozen(S1_BASE.colorStops));
+});
+
+test("the README's code is 90 threads on the s1 base", () => {
+  assert.deepEqual(decodeSettings("s1.eyJ0aHJlYWRzIjo5MH0"), { threads: 90 });
+  assert.equal(encodeSettings({ ...S1_BASE, threads: 90 }), "s1.eyJ0aHJlYWRzIjo5MH0");
+  assert.equal(encodeSettings(S1_BASE), "s1.e30");
+});
+
+test("round-trips every preset", () => {
+  for (const p of Object.values(ribbonPresets)) {
+    const code = encodeSettings(p);
+    assert.ok(isShortCode(code));
+    assert.deepEqual(resolveSettings(decodeSettings(code), DEFAULT_SETTINGS), p);
+  }
+});
+
+test("encodes the defaults as an empty diff", () => {
+  assert.equal(encodeSettings(DEFAULT_SETTINGS), "s1.e30");
+});
+
+test("rejects broken codes", () => {
+  for (const code of ["s2.e30", "s1.@@", "s1.bm90IGpzb24"]) {
+    assert.throws(() => decodeSettings(code), (e) => e instanceof TypeError && e.message.includes("invalid code"));
+  }
+});
+
+test("codes are URL and attribute safe", () => {
+  assert.match(encodeSettings(ribbonPresets.afterglow), /^s1\.[A-Za-z0-9_-]+$/);
+});
