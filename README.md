@@ -237,7 +237,7 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 
 | Option        | Range                | Default                  | Description                                                                                                        |
 | ------------- | -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `background`  | hex color            | `"#2f3e5c"`              | Background color, `#rgb` or `#rrggbb`.                                                                             |
+| `background`  | hex color            | `"#121315"`              | Background color, `#rgb` or `#rrggbb`.                                                                             |
 | `colorStops`  | 2 to 6 hex colors    | `["#86a6dc", "#ffffff"]` | Colors along the ribbon, blended in OKLCH, or in OKLab next to a near-gray stop.                                   |
 | `palette`     | `"custom"`           | `"custom"`               | Reserved for a later version. Use `colorStops`.                                                                    |
 | `iridescence` | 0 to 1               | 0                        | Mixes in a rainbow sheen that shifts along the ribbon and across its threads.                                      |
