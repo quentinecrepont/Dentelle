@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { KEYS, STARTING_POINTS, startingSettings } from "../playground/settings.js";
+
+const text = await readFile(new URL("../playground/llms.txt", import.meta.url), "utf8");
+
+test("llms.txt opens with the name and the version", () => {
+  assert.ok(text.startsWith("# Senja"));
+  assert.ok(text.includes("0.1.0"));
+});
+
+test("llms.txt names every setting key and starting point", () => {
+  for (const key of KEYS) {
+    assert.ok(text.includes(`\`${key}\``), `missing key ${key}`);
+  }
+  for (const { id } of STARTING_POINTS) {
+    assert.ok(text.includes(id), `missing starting point ${id}`);
+  }
+});
+
+test("llms.txt covers the API surface and the links", () => {
+  for (const word of [
+    "data-senja", "s1.", "createRibbon", "update", "pause", "play", "destroy",
+    "respectReducedMotion",
+    "https://github.com/quentinecrepont/Senja",
+    "https://quentinecrepont.com/senja",
+  ]) {
+    assert.ok(text.includes(word), `missing ${word}`);
+  }
+});
+
+test("llms.txt's HTML examples give each preset its own background", () => {
+  const examples = [...text.matchAll(/data-senja="([a-z-]+)" style="background-color: (#[\da-f]+)"/g)];
+  assert.ok(examples.length > 0, "no HTML example with a preset and a background");
+  for (const [, id, color] of examples) {
+    assert.equal(color, startingSettings(id).background, `background of the ${id} example`);
+  }
+});
+
+test("llms.txt has no em or en dash", () => {
+  assert.ok(!/[–—]/.test(text));
+});

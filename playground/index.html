@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senja playground</title>
+<meta name="description" content="Senja draws an animated ribbon of light behind a website block. Tune its shape, motion, lens and grain live, on a header, a section or a footer.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070708;
+    --panel-top: #151517;
+    --panel-bottom: #0c0c0d;
+    --edge: rgba(255, 255, 255, 0.07);
+    --edge-strong: rgba(255, 255, 255, 0.12);
+    --hover: rgba(255, 255, 255, 0.045);
+    --active: rgba(255, 255, 255, 0.075);
+    --text: #ededed;
+    --text-2: #a3a3a6;
+    --text-3: #86868c; /* 5:1 on the panel, the lowest text contrast allowed */
+    --accent: #ff6a2b; /* the thin red-orange line of the horizon */
+    --track: rgba(255, 255, 255, 0.09);
+    /* Type scale, Tailwind steps: every text in the panel uses one of these. */
+    --text-xs: 12px; --leading-xs: 16px;
+    --text-sm: 14px; --leading-sm: 20px;
+    --text-base: 16px; --leading-base: 24px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 400 var(--text-sm)/var(--leading-sm) "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1200px 600px at 30% -10%, rgba(255, 255, 255, 0.04), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; padding: 20px; height: 100vh; }
+  .app > * { min-width: 0; }
+
+  /* --- Stage ---------------------------------------------------------------- */
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; }
+
+  /* Which block of the page carries the script. */
+  .blocks { display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom)); box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.06); }
+  /* Same look as the settings categories: hover, then open = selected. */
+  .blocks button {
+    padding: 9px 18px; border: 0; border-radius: 11px; background: transparent; cursor: pointer;
+    color: var(--text-2); font: 500 var(--text-sm)/1 "Satoshi", system-ui, sans-serif;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .blocks button:hover { background: var(--hover); color: var(--text); }
+  .blocks button[aria-pressed="true"] {
+    color: var(--text);
+    background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.05));
+    box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* The screen: a browser viewport showing one of three page contexts.
+     Sizes follow the screen's width (container units), so every context keeps
+     its proportions at any window size. */
+  .page {
+    position: relative; width: min(100%, calc((100vh - 96px) * 16 / 9)); aspect-ratio: 16 / 9;
+    border-radius: 18px; overflow: hidden; container-type: inline-size;
+    box-shadow: 0 0 0 1px var(--edge), 0 30px 80px rgba(0, 0, 0, 0.6);
+    font-family: "Satoshi", system-ui, sans-serif;
+  }
+  .page[data-theme="dark"] { --page: #0b0b0c; --ink: #f1f1f1; --rule: rgba(255,255,255,.08); color: var(--ink); background: var(--page); }
+  .page[data-theme="light"] { --page: #fafaf9; --ink: #141414; --rule: rgba(0,0,0,.08); color: var(--ink); background: var(--page); }
+  .ctx { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .ctx.active { display: flex; }
+  .block { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .block canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .block .content { position: absolute; inset: 0; pointer-events: none; }
+  .support { position: relative; overflow: hidden; display: flex; padding: 0 7cqw; background: var(--page); }
+  .bar { display: block; height: .45cqw; border-radius: 1cqw; background: currentColor; opacity: .22; }
+  .cta { display: inline-block; padding: .9cqw 1.6cqw; border-radius: 999px; font-size: 1.05cqw; font-weight: 700; }
+  .page[data-theme="dark"] .cta { background: #f4f4f4; color: #111; }
+  .page[data-theme="light"] .cta { background: #141414; color: #fff; }
+  .logo { width: 1.9cqw; height: 1.9cqw; border-radius: .5cqw; background: currentColor; opacity: .9; }
+
+  /* Header: the hero, as before. */
+  .ctx-header .content { padding: 5.5cqw 7cqw; }
+  .ctx-header .nav { display: flex; gap: 1.2cqw; align-items: center; margin-bottom: 7cqw; }
+  .ctx-header .nav .bar { width: 4cqw; }
+  .ctx-header h2 { margin: 0 0 1.6cqw; font-size: 3.6cqw; line-height: 1.06; font-weight: 500; letter-spacing: -0.02em; max-width: 13ch; }
+  .ctx-header .foot { position: absolute; left: 7cqw; right: 7cqw; bottom: 5cqw; display: flex; gap: 6cqw; }
+  .ctx-header .foot div { display: grid; gap: .6cqw; }
+  .ctx-header .foot .bar { width: 6cqw; }
+
+  /* Section: the middle section carries the script; the ones above and below
+     are cut by the screen and only give context. */
+  .ctx-section .support.top { flex: 0 0 19%; align-items: flex-end; border-bottom: 1px solid var(--rule); }
+  .ctx-section .support.bottom { flex: 0 0 19%; align-items: flex-start; border-top: 1px solid var(--rule); }
+  /* Mock content only, scoped to the screen: its class names must never reach
+     the panel (a shared .card once blew up the panel's footer). */
+  .page .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqw; width: 100%; padding-bottom: 2.6cqw; }
+  .page .tile { height: 16cqw; border-radius: 1.2cqw; box-shadow: inset 0 0 0 1px var(--rule); display: flex; flex-direction: column; justify-content: flex-end; gap: .7cqw; padding: 1.6cqw; }
+  .page .tile .bar:first-child { width: 60%; opacity: .35; }
+  .page .tile .bar:last-child { width: 85%; }
+  .ctx-section .block .content { padding: 4.5cqw 7cqw; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .ctx-section h3 { margin: 0 0 1.2cqw; font-size: 3cqw; line-height: 1.08; font-weight: 500; letter-spacing: -0.02em; max-width: 16ch; }
+  .ctx-section p { margin: 0 0 2cqw; font-size: 1.2cqw; line-height: 1.5; max-width: 42ch; opacity: .72; }
+  .ctx-section .support.bottom > div { padding-top: 2.6cqw; width: 100%; }
+  .ctx-section .support.bottom h4 { margin: 0 0 1.4cqw; font-size: 1.8cqw; font-weight: 500; letter-spacing: -0.01em; }
+  .logos { display: flex; gap: 4cqw; opacity: .45; }
+  .logos .bar { width: 7cqw; height: 1.2cqw; }
+
+  /* Footer: the end of a page, then the footer carrying the script. */
+  .ctx-footer .support.top { flex: 0 0 40%; align-items: flex-end; }
+  .ctx-footer .support.top > div { padding-bottom: 4cqw; width: 100%; }
+  .ctx-footer .support.top h3 { margin: 0 0 1.4cqw; font-size: 2.8cqw; font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; max-width: 26ch; }
+  .ctx-footer .block .content { padding: 4cqw 7cqw 2.6cqw; display: flex; flex-direction: column; }
+  .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 3cqw; flex: 1; }
+  .brand-col strong { display: flex; align-items: center; gap: .8cqw; font-size: 1.5cqw; font-weight: 700; margin-bottom: .8cqw; }
+  .brand-col span { display: block; font-size: 1.1cqw; line-height: 1.5; opacity: .6; }
+  .footer-grid h5 { margin: 0 0 1cqw; font-size: 1.05cqw; font-weight: 700; }
+  .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7cqw; font-size: 1.05cqw; opacity: .62; }
+  .legal { display: flex; justify-content: space-between; font-size: .95cqw; opacity: .5; padding-top: 1.6cqw; border-top: 1px solid var(--rule); }
+
+  /* --- Panel ------------------------------------------------------------------- */
+  .panel {
+    display: flex; flex-direction: column; min-height: 0;
+    border-radius: 24px;
+    background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+    box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 80px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 12px; }
+  .mark {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(180deg, #ffffff, #d9d9dc); box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 4px 14px rgba(0,0,0,.4);
+  }
+  .brand strong { font-size: var(--text-base); line-height: var(--leading-base); font-weight: 600; letter-spacing: -0.01em; }
+  .badge {
+    font: 500 var(--text-xs)/1 "Satoshi", system-ui, sans-serif; letter-spacing: 0.05em;
+    padding: 4px 6px; border-radius: 5px; color: var(--text-2);
+    background: rgba(255,255,255,0.06); box-shadow: 0 0 0 1px var(--edge);
+  }
+  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent; }
+  .label-row { display: flex; justify-content: space-between; align-items: center; }
+  .reset {
+    padding: 3px 7px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+    font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-3);
+  }
+  .reset:hover { color: var(--text); background: var(--hover); }
+  .reset:disabled { opacity: 0.45; cursor: default; }
+  .reset:disabled:hover { color: var(--text-3); background: transparent; }
+  .label {
+    font: 600 var(--text-xs)/1 "Satoshi", system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-3); padding: 14px 8px 8px;
+  }
+  .item {
+    position: relative; width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border: 0; border-radius: 11px; background: transparent;
+    color: var(--text-2); font: inherit; text-align: left; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .item:hover { background: var(--hover); color: var(--text); }
+  .item svg { flex: none; width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .item .name { flex: 1; font-weight: 500; }
+  .item .chev { width: 14px; height: 14px; transition: transform .2s ease; color: var(--text-3); }
+  .item[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .item[aria-pressed="true"], .item[aria-expanded="true"] {
+    color: var(--text);
+    background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.05));
+    box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .item .hint { font-weight: 400; color: var(--text-3); }
+
+  /* Saved settings: rows in the starting points' style, without the hint. The
+     actions sit over the row's right end. With a mouse they show on hover, on
+     focus within and on the selected row; on touch screens, always. */
+  .saved-row { position: relative; }
+  .saved-row .item { padding-right: 72px; }
+  .saved-row .item .name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .saved-actions { position: absolute; top: 0; right: 6px; bottom: 0; display: flex; align-items: center; gap: 2px; opacity: 0; }
+  .saved-row:hover .saved-actions, .saved-row:focus-within .saved-actions, .saved-row.selected .saved-actions { opacity: 1; }
+  .saved-row [hidden], .saved-row.renaming .saved-actions { display: none; }
+  .saved-row.renaming .item .name { visibility: hidden; }
+  .icon-button {
+    display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text-3); cursor: pointer;
+  }
+  .icon-button:hover { color: var(--text); background: var(--hover); }
+  .icon-button svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .danger { padding: 4px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer; }
+  .danger:hover { background: var(--hover); }
+  /* The name turns into this field, in the name's own place. */
+  .rename {
+    position: absolute; left: 31px; right: 8px; top: 50%; transform: translateY(-50%);
+    padding: 2px 6px; border: 0; border-radius: 6px;
+    background: rgba(255,255,255,0.06); box-shadow: 0 0 0 1px var(--accent);
+    color: var(--text); font: inherit; font-weight: 500;
+  }
+  .rename, .rename:focus-visible { outline: none; }
+  /* xs keeps the longest note on one line in the 340px panel. */
+  .note { padding: 2px 10px 4px; color: var(--text-3); font: 400 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; }
+  @media (hover: none) { .saved-actions { opacity: 1; } }
+  /* Touch keyboards zoom into a field under 16px, so the field takes the base size there. */
+  @media (pointer: coarse) { .rename, .import input { font-size: var(--text-base); line-height: var(--leading-base); } }
+
+  /* Export: a modal dialog in the panel's look. It scrolls inside itself, and
+     so does its code block, so the page never scrolls sideways. */
+  .export {
+    width: min(560px, calc(100vw - 24px)); max-width: none; max-height: 90svh; margin: auto;
+    padding: 14px 18px 18px; border: 0; border-radius: 24px; overflow: auto;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+    box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 80px rgba(0, 0, 0, 0.55);
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent;
+  }
+  .export::backdrop { background: rgba(0, 0, 0, 0.6); }
+  .export-head { display: flex; align-items: center; gap: 10px; margin: 0 -8px 10px 0; }
+  .export-head h2 {
+    flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere;
+    font-size: var(--text-base); line-height: var(--leading-base); font-weight: 600; letter-spacing: -0.01em;
+  }
+  .export-rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+  .export-rows > span, .import label { color: var(--text-2); font-weight: 500; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: var(--text-xs); line-height: var(--leading-xs); }
+  .export-rows .mono { color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .export .segmented { margin-top: 16px; }
+  .code {
+    margin: 8px 0 0; padding: 12px 14px; max-height: 40vh; overflow: auto; white-space: pre;
+    border-radius: 12px; color: var(--text-2); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 1px var(--edge);
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent;
+  }
+  .code code { font: inherit; }
+  .export-line { margin: 8px 2px 0; color: var(--text-3); font: 400 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; }
+  .export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .import {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px;
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--edge);
+  }
+  .import input {
+    min-width: 0; padding: 7px 10px; border: 0; border-radius: 8px;
+    background: rgba(255,255,255,0.06); box-shadow: 0 0 0 1px var(--edge); color: var(--text); font: inherit;
+  }
+  .import input::placeholder { color: var(--text-3); opacity: 1; }
+  .export .note { padding: 6px 0 0; }
+  .export .note:empty { padding: 0; }
+
+  /* A category slides: the grid row goes from 0fr to 1fr, so the height needs no measuring. */
+  .section-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 250ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .section-body.open { grid-template-rows: 1fr; }
+  .section-inner { overflow: hidden; min-height: 0; padding: 0 8px 0 12px; }
+  .section-inner > :first-child { margin-top: 10px; }
+  /* The old 8px bottom padding, as a spacer: padding on the item would keep a closed body from reaching 0. */
+  .section-inner::after { content: ""; display: block; height: 8px; }
+  .field { margin-bottom: 13px; }
+  .field.muted { opacity: 0.38; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .field-head label, .field-head span { color: var(--text-2); font-weight: 500; }
+  .field-head output { font: 500 var(--text-sm)/1 "Satoshi", system-ui, sans-serif; color: var(--text); }
+  .field small { display: block; margin-top: 4px; color: var(--text-3); font-size: var(--text-sm); line-height: var(--leading-sm); }
+
+  /* Sliders: a hairline track, the filled part glows. */
+  input[type="range"] {
+    --fill: 50%;
+    width: 100%; height: 22px; margin: 4px 0 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255,255,255,.85) 0, rgba(255,255,255,.85) var(--fill), var(--track) var(--fill));
+  }
+  input[type="range"]::-moz-range-track { height: 3px; border-radius: 3px; background: var(--track); }
+  input[type="range"]::-moz-range-progress { height: 3px; border-radius: 3px; background: rgba(255,255,255,.85); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.08), 0 2px 8px rgba(0,0,0,.5);
+  }
+  input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.08); }
+
+  .segmented { display: flex; gap: 2px; margin-top: 6px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: 0 0 0 1px var(--edge); }
+  .segmented button {
+    flex: 1 1 0; min-width: 0; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--text-3); font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .segmented button:hover { color: var(--text-2); }
+  .segmented button[aria-pressed="true"] { color: var(--text); background: rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+
+  .swatch { position: relative; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px var(--edge-strong), 0 0 0 3px rgba(255,255,255,.03); cursor: pointer; }
+  .swatch input { position: absolute; inset: -8px; width: 42px; height: 42px; border: 0; padding: 0; cursor: pointer; }
+
+  .footer { padding: 12px; border-top: 1px solid var(--edge); }
+  .card {
+    display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px;
+    background: rgba(255,255,255,0.03); box-shadow: 0 0 0 1px var(--edge);
+  }
+  .meter { width: 26px; height: 26px; flex: none; }
+  .card .stats { flex: 1; min-width: 0; }
+  .card .stats strong { display: block; font-weight: 500; }
+  .card .stats span { display: block; color: var(--text-3); font-size: var(--text-xs); line-height: var(--leading-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .primary {
+    padding: 8px 14px; border: 0; border-radius: 999px; background: #fff; color: #0b0b0c;
+    font: 500 var(--text-sm)/1 "Satoshi", system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 6px 18px rgba(0,0,0,.35);
+  }
+  .ghost { padding: 7px 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--text-2); font: inherit; font-weight: 500; cursor: pointer; box-shadow: 0 0 0 1px var(--edge); }
+  .ghost:hover { color: var(--text); }
+  .device { margin: 10px 4px 0; color: var(--text-3); font: 400 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; }
+  .by { display: inline-block; margin: 6px 4px 0; color: var(--text-2); font: 500 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; text-decoration: none; }
+  .by:hover { color: var(--text); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .item, .item .chev, .blocks button, .section-body { transition: none; } }
+  /* One column: the live preview stays pinned at the top and the settings
+     scroll under it, so what you change never leaves the screen. */
+  @media (max-width: 1000px) {
+    body { background: var(--bg); }
+    .app { grid-template-columns: minmax(0, 1fr); height: auto; padding: 0 12px 16px; gap: 14px; }
+    .stage {
+      position: sticky; top: 0; z-index: 5;
+      margin: 0 -12px; padding: 10px 12px 12px; gap: 10px;
+      background: var(--bg);
+    }
+    /* The panel fades out as it slides under the preview. */
+    .stage::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none;
+      background: linear-gradient(var(--bg), transparent);
+    }
+    .page { width: 100%; aspect-ratio: auto; height: clamp(180px, 48svh, 560px); border-radius: 16px; }
+    .panel { max-height: none; }
+    .scroll { overflow: visible; }
+  }
+
+  /* Phones: bigger touch targets. The type keeps the same scale. */
+  @media (max-width: 700px) {
+    .blocks button { padding: 9px 16px; }
+    .item { padding: 12px 10px; }
+    .field { margin-bottom: 16px; }
+    .segmented button { padding: 9px 4px; }
+    input[type="range"] { height: 30px; }
+    input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; }
+    input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; }
+    .swatch { width: 32px; height: 32px; }
+    .primary, .ghost { padding: 10px 16px; }
+    .icon-button { width: 36px; height: 36px; }
+    .saved-row .item { padding-right: 88px; }
+    .danger { padding: 9px 12px; }
+    /* Tabs sized by their text, so "Claude Code" keeps its full name. */
+    .export .segmented button { flex: 1 1 auto; }
+    .import { grid-template-columns: minmax(0, 1fr) auto; }
+    .import label { grid-column: 1 / -1; }
+  }
+
+  /* The mock pages are responsive like a real site: on a narrow screen they
+     switch to a mobile layout with readable type instead of shrinking. */
+  @container (max-width: 640px) {
+    .cta { padding: 9px 16px; font-size: 12.5px; }
+    .logo { width: 20px; height: 20px; border-radius: 6px; }
+    .bar { height: 4px; border-radius: 4px; }
+
+    .ctx-header .content { padding: 18px 20px; }
+    .ctx-header .nav { margin-bottom: 26px; gap: 8px; }
+    .ctx-header .nav .bar { width: 22px; }
+    .ctx-header .nav .bar:first-of-type { margin-left: auto; }
+    .ctx-header .nav .bar:nth-of-type(n + 2) { display: none; }
+    .ctx-header h2 { margin-bottom: 14px; font-size: 30px; max-width: 11ch; }
+    .ctx-header .foot { left: 20px; right: 20px; bottom: 18px; gap: 28px; }
+    .ctx-header .foot div { gap: 6px; }
+    .ctx-header .foot div:nth-child(3) { display: none; }
+    .ctx-header .foot .bar { width: 52px; }
+
+    .ctx-section .support.top, .ctx-section .support.bottom { flex-basis: 17%; }
+    .support { padding: 0 20px; }
+    .page .tiles { gap: 8px; padding-bottom: 12px; }
+    .page .tile { height: 72px; border-radius: 10px; gap: 6px; padding: 10px; }
+    .ctx-section .block .content { padding: 16px 20px; }
+    .ctx-section h3 { margin-bottom: 8px; font-size: 23px; max-width: 14ch; }
+    .ctx-section p { margin-bottom: 14px; font-size: 13.5px; max-width: 32ch; }
+    .ctx-section .support.bottom > div { padding-top: 12px; }
+    .ctx-section .support.bottom h4 { margin-bottom: 8px; font-size: 14px; }
+    .logos { gap: 16px; }
+    .logos .bar { width: 40px; height: 8px; }
+
+    .ctx-footer .support.top { flex-basis: 38%; }
+    .ctx-footer .support.top > div { padding-bottom: 16px; }
+    .ctx-footer .support.top h3 { margin-bottom: 12px; font-size: 22px; max-width: 16ch; }
+    .ctx-footer .block .content { padding: 16px 20px 12px; }
+    .footer-grid { grid-template-columns: repeat(3, 1fr); gap: 10px 14px; align-content: start; }
+    .brand-col { grid-column: 1 / -1; }
+    .brand-col strong { gap: 8px; margin-bottom: 0; font-size: 15px; }
+    .brand-col span { display: none; }
+    .footer-grid h5 { margin-bottom: 6px; font-size: 12.5px; }
+    .footer-grid ul { gap: 4px; font-size: 12.5px; }
+    .legal { padding-top: 10px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <div class="blocks" role="group" aria-label="Block that receives the script">
+      <button type="button" data-block="header">Header</button>
+      <button type="button" data-block="section">Section</button>
+      <button type="button" data-block="footer">Footer</button>
+    </div>
+    <div class="page" id="page" data-theme="dark">
+      <div class="ctx ctx-header" data-ctx="header">
+        <div class="block">
+          <div class="content">
+            <div class="nav"><div class="logo"></div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
+            <h2>Light that feels like you.</h2>
+            <span class="cta">Start a project</span>
+            <div class="foot"><div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div><div><span class="bar"></span><span class="bar"></span></div><div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctx ctx-section" data-ctx="section">
+        <div class="support top">
+          <div class="tiles">
+            <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+            <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+            <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+          </div>
+        </div>
+        <section class="block">
+          <div class="content">
+            <h3>Backgrounds that breathe with the page.</h3>
+            <p>The light settles on a single block, and the rest of the page stays restrained.</p>
+            <span class="cta">See our work</span>
+          </div>
+        </section>
+        <div class="support bottom">
+          <div>
+            <h4>Trusted by</h4>
+            <div class="logos"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctx ctx-footer" data-ctx="footer">
+        <div class="support top">
+          <div>
+            <h3>Have a project in mind? Let's talk.</h3>
+            <span class="cta">Write to us</span>
+          </div>
+        </div>
+        <footer class="block">
+          <div class="content">
+            <div class="footer-grid">
+              <div class="brand-col"><strong><span class="logo"></span>Halvlys</strong><span>A light studio for the web.<br>Tokyo and Oslo.</span></div>
+              <div><h5>Studio</h5><ul><li>Our story</li><li>Approach</li><li>Team</li></ul></div>
+              <div><h5>Services</h5><ul><li>Identity</li><li>Websites</li><li>Motion</li></ul></div>
+              <div><h5>Resources</h5><ul><li>Work</li><li>Journal</li><li>Contact</li></ul></div>
+            </div>
+            <div class="legal"><span>© 2026 Halvlys</span><span>Legal notice</span></div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel" aria-label="Settings">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 12.5c2.2-3.2 4.6-4.8 7-4.8s4.8 1.6 7 4.8" fill="none" stroke="#111" stroke-width="1.6" stroke-linecap="round"/><path d="M3.2 14.2h11.6" stroke="#ff6a2b" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <strong>Senja</strong>
+      <span class="badge">PLAYGROUND</span>
+    </div>
+
+    <div class="scroll">
+      <div class="label label-row">Starting points <button class="reset" type="button" id="reset">Reset</button></div>
+      <div id="presets"></div>
+      <div class="label label-row">Saved <button class="reset" type="button" id="save">Save</button></div>
+      <div id="shared" hidden></div>
+      <div id="saved"></div>
+      <div class="note" id="saved-note" aria-live="polite"></div>
+      <div class="label">Settings</div>
+      <div id="sections"></div>
+    </div>
+
+    <div class="footer">
+      <div class="card">
+        <svg class="meter" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2.5"/><circle id="meterArc" cx="13" cy="13" r="10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="62.8" stroke-dashoffset="62.8" transform="rotate(-90 13 13)"/></svg>
+        <div class="stats"><strong id="fps">—</strong><span id="count"></span></div>
+        <button class="ghost" type="button" id="pause">Pause</button>
+        <button class="primary" type="button" id="export">Export</button>
+      </div>
+      <div class="device" id="device"></div>
+      <a class="by" href="/">By Quentin Ecrepont</a>
+    </div>
+  </aside>
+</div>
+
+<dialog class="export" id="export-dialog" aria-labelledby="export-title">
+  <div class="export-head">
+    <h2 id="export-title"></h2>
+    <button type="button" class="icon-button" id="export-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg></button>
+  </div>
+  <div class="export-rows">
+    <span id="link-label">Link</span>
+    <code class="mono" id="export-link"></code>
+    <button type="button" class="ghost" id="copy-link" aria-describedby="link-label">Copy</button>
+    <span id="code-label">Short code</span>
+    <code class="mono" id="export-code"></code>
+    <button type="button" class="ghost" id="copy-code" aria-describedby="code-label">Copy</button>
+  </div>
+  <div class="segmented" id="export-tabs" role="group" aria-label="Format">
+    <button type="button" data-tab="html">HTML</button>
+    <button type="button" data-tab="npm">npm</button>
+    <button type="button" data-tab="json">JSON</button>
+    <button type="button" data-tab="claude">Claude Code</button>
+  </div>
+  <pre class="code mono" tabindex="0" role="region" aria-label="Code"><code id="export-text"></code></pre>
+  <p class="export-line" id="export-json-line">Use it with createRibbon({ target, ...settings }). In TypeScript: ...(settings as RibbonOptions).</p>
+  <div class="export-actions">
+    <button type="button" class="ghost" id="export-download">Download</button>
+    <button type="button" class="primary" id="copy-text">Copy</button>
+  </div>
+  <form class="import" id="import">
+    <label for="import-text">Open a code</label>
+    <input type="text" id="import-text" placeholder="Paste a short code, link or JSON" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="submit" class="ghost">Open</button>
+  </form>
+  <p class="note" id="import-error" aria-live="polite"></p>
+</dialog>
+
+<script type="module">
+  import { createRibbon, isWebGL2Supported } from "/senja/senja.js";
+  import {
+    STARTING_POINTS, RANGES, startingSettings, colorMode, freeColorsOf, withColorMode, withFreeColor, isStill,
+    toCode, fromCode, sameSettings, closestStartingPoint,
+  } from "/senja/settings.js";
+  import { STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName } from "/senja/saved.js";
+  import {
+    buildLink, parseLinkHash, parseImport, htmlSnippet, npmSnippet, jsonText, fileName, claudeText,
+  } from "/senja/export.js";
+
+  // --- Settings ------------------------------------------------------------------
+  const ICONS = {
+    soie: '<path d="M2 12c3-5 6-5 8 0s5 5 8 0"/><path d="M2 9c3-4 6-4 8 0s5 4 8 0" opacity=".5"/>',
+    nacre: '<circle cx="10" cy="10" r="7"/><path d="M5 12c2-3 8-3 10 0" opacity=".6"/>',
+    horizon: '<path d="M2 14c2.8-4 5.4-6 8-6s5.2 2 8 6"/><path d="M3 16.5h14"/>',
+    forme: '<path d="M2 11c2.5-5 5-5 8 0s5.5 5 8 0"/>',
+    mouvement: '<path d="M3 10h12"/><path d="M12 6l4 4-4 4"/>',
+    position: '<path d="M10 2.5l6.5 3.7v7.6L10 17.5l-6.5-3.7V6.2z"/><path d="M10 10l6.5-3.8M10 10v7.5M10 10L3.5 6.2"/>',
+    objectif: '<circle cx="10" cy="10" r="7.5"/><path d="M10 2.5l3 6.3M17.4 9.2l-6.9 1.2M14 16.3l-4.6-5.2M5.5 16l3.2-6.2M2.7 8.2l6.8 2"/>',
+    couleur: '<path d="M10 2.5c3 3.6 5 6.3 5 8.8a5 5 0 0 1-10 0c0-2.5 2-5.2 5-8.8z"/>',
+    camera: '<rect x="2.5" y="5.5" width="15" height="11" rx="2.5"/><circle cx="10" cy="11" r="3"/><path d="M7 5.5l1.2-2h3.6l1.2 2"/>',
+    chevron: '<path d="M7 4l6 6-6 6"/>',
+    pencil: '<path d="M12.5 4.5l3 3L8 15H5v-3z"/><path d="M10.5 6.5l3 3"/>',
+    close: '<path d="M6 6l8 8M14 6l-8 8"/>',
+  };
+  const START_ICONS = { "blue-hour": "soie", "nacreous-cloud": "nacre", "afterglow": "horizon" };
+  const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  // Keys and choice values are the library's. Sliders take their min and max
+  // from RANGES. "Colors" and the two edge colors belong to the panel: they
+  // make the library's colorStops.
+  const SECTIONS = [
+    { id: "forme", label: "Shape", icon: "forme", open: true, items: [
+      { key: "threads", label: "Number of threads", step: 1, decimals: 0 },
+      { key: "lineWidth", label: "Thread thickness", step: 0.1, unit: " px" },
+      { key: "width", label: "Ribbon width", step: 0.01 },
+      { key: "amplitude", label: "Waviness", step: 0.01 },
+      { key: "noiseSize", label: "Noise size", step: 0.05, hint: "Larger means wider waves" },
+      { key: "noiseDetail", label: "Noise detail", step: 1, decimals: 0 },
+      { key: "twist", label: "Twist", step: 0.05, hint: "Threads cross and pinch" },
+      { key: "turbulence", label: "Turbulence", step: 0.01, hint: "Each thread drifts on its own" },
+      { key: "turbulenceSize", label: "Turbulence size", step: 0.05 },
+      { key: "curvature", label: "Curvature", step: 0.01, hint: "Positive arches it like a horizon" },
+    ] },
+    { id: "mouvement", label: "Motion", icon: "mouvement", items: [
+      { key: "motion", label: "Motion type", options: [["Translation", "slide"], ["Evolution", "evolve"], ["Both", "both"]] },
+      { key: "noiseType", label: "Noise type", options: [["Perlin", "perlin"], ["Simplex", "simplex"], ["Value", "value"], ["Cellular", "cellular"]] },
+      { key: "speed", label: "Speed", step: 0.01, hint: "Negative: toward the left" },
+    ] },
+    { id: "position", label: "3D position", icon: "position", items: [
+      { key: "tilt", label: "Tilt (X axis)", step: 1, unit: "°", decimals: 0, hint: "Leans it toward you or away" },
+      { key: "turn", label: "Rotation (Y axis)", step: 1, unit: "°", decimals: 0, hint: "Brings one end closer" },
+      { key: "roll", label: "Roll (Z axis)", step: 1, unit: "°", decimals: 0, hint: "Rotates it on the screen" },
+      { key: "distance", label: "Camera distance", step: 0.01 },
+      { key: "height", label: "Height on the page", step: 0.01 },
+    ] },
+    { id: "objectif", label: "Lens", icon: "objectif", items: [
+      { key: "aperture", label: "Aperture", step: 0.01, hint: "Depth blur. At 0, all is sharp" },
+      { key: "focus", label: "Focus", step: 0.01, hint: "−1 nearest, 1 farthest" },
+      { key: "blades", label: "Diaphragm blades", step: 1, decimals: 0, hint: "2 is round, 3 to 9 are polygons" },
+      { key: "bladeRotation", label: "Blade rotation", step: 1, unit: "°", decimals: 0 },
+    ] },
+    { id: "couleur", label: "Color and light", icon: "couleur", items: [
+      { key: "colorMode", label: "Colors", options: [["Free", "free"], ["Afterglow", "afterglow"]] },
+      { key: "background", label: "Background", color: true },
+      { key: "free0", label: "Color of one edge", color: true },
+      { key: "free1", label: "Color of the other edge", color: true },
+      { key: "iridescence", label: "Iridescence", step: 0.01 },
+      { key: "intensity", label: "Intensity", step: 0.01 },
+      { key: "glow", label: "Glow", step: 0.01 },
+    ] },
+    { id: "camera", label: "Blur and grain", icon: "camera", items: [
+      { key: "blur", label: "Blur of the whole image", options: [["None", "none"], ["Gaussian", "gaussian"], ["Bokeh", "bokeh"]] },
+      { key: "blurRadius", label: "Blur radius", step: 0.5, unit: " px" },
+      { key: "bokehBoost", label: "Bokeh brightness", step: 0.01, hint: "Bright points open into discs" },
+      { key: "grain", label: "Grain", step: 0.01, hint: "Mostly in the midtones" },
+      { key: "grainSize", label: "Grain size", step: 0.1, unit: " px" },
+    ] },
+  ];
+
+  // The saved list, kept in localStorage by saved.js. Some private modes throw
+  // on the mere access to it: the store then keeps the list for the visit.
+  let storage = null;
+  try { storage = window.localStorage; } catch {}
+  const store = createSavedStore(storage);
+  const savedEntry = (id) => store.entries().find((entry) => entry.id === id);
+
+  // The shared setting: what a link or "Open a code" brought in, for the visit
+  // only, until Save turns it into a saved entry. One at a time: a new one
+  // replaces it. Its working copy lives in `working` like any entry's; this
+  // is what Reset brings back. Its free colors are the setting's own edge
+  // colors, or on Afterglow those of the closest starting point.
+  let shared = null;
+  const SHARED = { kind: "shared", id: "shared" };
+  const SHARED_NAME = "Shared setting";
+  const sharedOf = (settings) => ({ settings, free: freeColorsOf(settings, pointOf(closestStartingPoint(settings)).free) });
+
+  // Each entry owns its settings for the visit, created on first visit and
+  // kept when another one is picked, so a misclick loses nothing. The map is
+  // keyed "start:<id>", "saved:<id>" or "shared"; the selected entry's own object is current().
+  const working = new Map();
+  const keyOf = (ref) => (ref.kind === "shared" ? "shared" : `${ref.kind}:${ref.id}`);
+  const pointOf = (id) => STARTING_POINTS.find((point) => point.id === id);
+  // What an entry holds on its first visit, and again after Reset: a starting
+  // point's original state, a saved entry's last save, or the shared setting
+  // as it was opened.
+  function initialWorking(ref) {
+    if (ref.kind === "start") return { settings: startingSettings(ref.id), free: [...pointOf(ref.id).free] };
+    if (ref.kind === "saved") {
+      const entry = savedEntry(ref.id);
+      return { settings: fromCode(entry.code), free: [...entry.free] };
+    }
+    if (ref.kind === "shared") {
+      return { settings: { ...shared.settings, colorStops: [...shared.settings.colorStops] }, free: [...shared.free] };
+    }
+    throw new TypeError(`Unknown entry kind: ${ref.kind}`);
+  }
+  function entryLabel(ref) {
+    if (ref.kind === "start") return pointOf(ref.id).label;
+    if (ref.kind === "saved") return savedEntry(ref.id).name;
+    if (ref.kind === "shared") return SHARED_NAME;
+    throw new TypeError(`Unknown entry kind: ${ref.kind}`);
+  }
+  // Whether a Working is exactly an entry's last save, its two free colors included.
+  const isSaved = ({ settings, free }, entry) =>
+    sameSettings(settings, fromCode(entry.code)) && free[0] === entry.free[0] && free[1] === entry.free[1];
+  let selected = { kind: "start", id: "blue-hour" };
+  working.set(keyOf(selected), initialWorking(selected));
+  const current = () => working.get(keyOf(selected));
+
+  // The Saved section's own state. `renaming` is the id of the entry whose
+  // name is a text field, and `draft` what the field holds. `arming` is the
+  // id of the entry whose × has turned into Delete. `notice` is a line under
+  // the Saved label until the next action that changes something.
+  let renaming = null;
+  let draft = "";
+  let arming = null;
+  let notice = null;
+  const BAD_LINK = "This link's setting can't be read.";
+
+  // A notice goes with the next action: the ones that change settings or the
+  // list clear it on their own way, the others call this.
+  function dropNotice() {
+    if (notice === null) return;
+    notice = null;
+    renderSaved();
+  }
+
+  function select(ref) {
+    // A name being typed is kept first, then the click acts, whether or not
+    // the field's blur came before the click.
+    commitRename();
+    // Built before `selected` moves, so a failure never leaves the selection
+    // on a missing entry.
+    const next = working.get(keyOf(ref)) ?? initialWorking(ref);
+    selected = ref;
+    setWorking(next);
+  }
+
+  // The only way the panel changes settings: the entry keeps them, the ribbon
+  // draws them, and the panel shows them. A notice goes with the change.
+  function setWorking(next) {
+    working.set(keyOf(selected), next);
+    notice = null;
+    ribbon.update(next.settings);
+    sync();
+  }
+
+  // What the controls show: the settings, plus the Colors choice and the two
+  // free colors.
+  function panelValues({ settings, free }) {
+    const [free0, free1] = freeColorsOf(settings, free);
+    return { ...settings, colorMode: colorMode(settings), free0, free1 };
+  }
+
+  function change(key, value) {
+    const state = current();
+    if (key === "colorMode") {
+      // The choice already shown changes nothing: hand-made stops stay as they are.
+      if (value !== colorMode(state.settings)) setWorking(withColorMode(state, value));
+    } else if (key === "free0" || key === "free1") {
+      setWorking(withFreeColor(state, key === "free0" ? 0 : 1, value));
+    } else {
+      setWorking({ settings: { ...state.settings, [key]: value }, free: state.free });
+    }
+  }
+
+  // --- Panel ---------------------------------------------------------------------
+  const presetsEl = document.getElementById("presets");
+  for (const point of STARTING_POINTS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "item"; b.dataset.preset = point.id;
+    b.innerHTML = `${icon(START_ICONS[point.id])}<span class="name">${point.label}<br><span class="hint">${point.hint}</span></span>`;
+    b.addEventListener("click", () => select({ kind: "start", id: point.id }));
+    presetsEl.append(b);
+  }
+
+  // --- Saved settings --------------------------------------------------------------
+  // The shared setting's row, above the saved rows in a container of its own
+  // (the saved rows are placed by their index in the store). It has Blue
+  // Hour's icon, and no rename or delete: Save makes it a saved entry.
+  const sharedEl = document.getElementById("shared");
+  const sharedItem = document.createElement("button");
+  sharedItem.type = "button"; sharedItem.className = "item";
+  sharedItem.innerHTML = `${icon(START_ICONS["blue-hour"])}<span class="name">${SHARED_NAME}<br><span class="hint">Not saved yet</span></span>`;
+  sharedItem.addEventListener("click", () => select(SHARED));
+  sharedEl.append(sharedItem);
+
+  const savedEl = document.getElementById("saved");
+  const noteEl = document.getElementById("saved-note");
+  const saveButton = document.getElementById("save");
+  const NO_ROOM = "This browser has no room left to save.";
+
+  // Each saved entry's row elements, by id. Rows are kept from one draw to the
+  // next, so a click that ends a rename still lands on the button it started
+  // on. They hold no state: renderSaved() decides what they show.
+  const rows = new Map();
+
+  // An entry keeps its starting point for life, so its icon is drawn once.
+  function makeRow({ id, from }) {
+    const el = document.createElement("div");
+    el.className = "saved-row";
+    el.innerHTML = `<button type="button" class="item">${icon(START_ICONS[from])}<span class="name"></span></button>`
+      + `<div class="saved-actions"><button type="button" class="icon-button">${icon("pencil")}</button>`
+      + `<button type="button" class="icon-button">${icon("close")}</button>`
+      + '<button type="button" class="danger">Delete</button></div>';
+    const [item, renameButton, deleteButton, confirmButton] = el.querySelectorAll("button");
+    // The name of the selected entry opens the rename field; any other click selects the entry.
+    item.addEventListener("click", (event) => {
+      if (selected.kind === "saved" && selected.id === id && event.target.closest(".name")) startRename(id);
+      else select({ kind: "saved", id });
+    });
+    renameButton.addEventListener("click", () => startRename(id));
+    deleteButton.addEventListener("click", () => {
+      arming = id;
+      notice = null;
+      renderSaved();
+      confirmButton.focus();
+    });
+    confirmButton.addEventListener("click", () => removeEntry(id));
+    // Moving the focus to anything else cancels the delete. A press elsewhere
+    // is handled on the document, since Safari does not focus a clicked button.
+    confirmButton.addEventListener("focusout", (event) => {
+      if (arming === id && event.relatedTarget && event.relatedTarget !== confirmButton) {
+        arming = null;
+        renderSaved();
+      }
+    });
+    const row = { el, item, nameEl: item.querySelector(".name"), renameButton, deleteButton, confirmButton, field: null };
+    rows.set(id, row);
+    return row;
+  }
+
+  // The rename field. Enter or leaving it keeps the name; Escape cancels.
+  function makeField(id) {
+    const input = document.createElement("input");
+    input.className = "rename";
+    input.maxLength = NAME_MAX;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", "Name");
+    input.value = draft;
+    input.addEventListener("input", () => { draft = input.value; });
+    input.addEventListener("keydown", (event) => {
+      if (event.isComposing) return; // this Enter ends an input method's composition
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitRename();
+        rows.get(id)?.item.focus();
+      } else if (event.key === "Escape") {
+        renaming = null;
+        renderSaved();
+        rows.get(id)?.item.focus();
+      }
+    });
+    input.addEventListener("blur", () => {
+      if (renaming === id) commitRename();
+    });
+    return input;
+  }
+
+  // The Saved section: Save, the rows and the note. The page shows what the
+  // store, `shared`, `selected`, `renaming`, `draft`, `arming` and `notice`
+  // say, and nothing else decides it.
+  function renderSaved() {
+    sharedEl.hidden = shared === null;
+    sharedItem.setAttribute("aria-pressed", String(selected.kind === "shared"));
+
+    const entries = store.entries();
+    const ids = new Set(entries.map((entry) => entry.id));
+    for (const [id, row] of rows) {
+      if (!ids.has(id)) {
+        row.el.remove();
+        rows.delete(id);
+      }
+    }
+    entries.forEach((entry, index) => {
+      const row = rows.get(entry.id) ?? makeRow(entry);
+      // A row already in place never moves: moving it would take the focus out of it.
+      if (savedEl.children[index] !== row.el) savedEl.insertBefore(row.el, savedEl.children[index] ?? null);
+      if (row.nameEl.textContent !== entry.name) row.nameEl.textContent = entry.name;
+      const isSelected = selected.kind === "saved" && selected.id === entry.id;
+      row.item.setAttribute("aria-pressed", String(isSelected));
+      row.el.classList.toggle("selected", isSelected);
+      row.renameButton.setAttribute("aria-label", `Rename ${entry.name}`);
+      row.deleteButton.setAttribute("aria-label", `Delete ${entry.name}`);
+      const armed = arming === entry.id;
+      row.renameButton.hidden = armed;
+      row.deleteButton.hidden = armed;
+      row.confirmButton.hidden = !armed;
+      const editing = renaming === entry.id;
+      row.el.classList.toggle("renaming", editing);
+      if (editing && !row.field) {
+        // A new field opens focused, its text selected, ready to type over.
+        row.field = makeField(entry.id);
+        row.el.append(row.field);
+        row.field.focus();
+        row.field.select();
+      } else if (!editing && row.field) {
+        row.field.remove();
+        row.field = null;
+      }
+    });
+
+    const entry = selected.kind === "saved" ? entries.find((e) => e.id === selected.id) ?? null : null;
+    const unchanged = entry !== null && isSaved(current(), entry);
+    saveButton.disabled = unchanged;
+    if (selected.kind === "start" || selected.kind === "shared") saveButton.title = "Save as a new setting";
+    else if (selected.kind === "saved") {
+      saveButton.title = entry === null ? "Save as a new setting" : unchanged ? "Nothing to save" : `Save changes to "${entry.name}"`;
+    }
+
+    noteEl.textContent = notice
+      ?? (!store.persistent() ? "This browser won't keep them after you close the page."
+        : entries.length === 0 ? "Save a setting to keep it in this browser." : "");
+    noteEl.hidden = noteEl.textContent === "";
+  }
+
+  function startRename(id) {
+    notice = null;
+    if (renaming !== null && renaming !== id) commitRename();
+    arming = null;
+    renaming = id;
+    draft = savedEntry(id).name;
+    renderSaved();
+  }
+
+  // Trimmed and cut to 40 characters; an empty name keeps the old one.
+  function commitRename() {
+    const id = renaming;
+    if (id === null) return;
+    renaming = null;
+    notice = null;
+    const before = store.entries();
+    const entry = before.find((e) => e.id === id);
+    const name = entry ? cleanName(draft, entry.name) : null;
+    const result = entry && name !== entry.name ? store.update(id, { name }) : { ok: true };
+    settle(before);
+    if (!result.ok) {
+      notice = NO_ROOM;
+      renderSaved();
+    }
+  }
+
+  // Save on a starting point or on the shared setting: a new entry at the end
+  // of the list, selected, its name ready to type over. The starting point
+  // goes back to its original state, and the shared setting is gone. Save on
+  // a saved entry: what is on screen goes into it.
+  function saveCurrent() {
+    commitRename();
+    notice = null;
+    const state = current();
+    const before = store.entries();
+    if (selected.kind === "saved") {
+      const result = store.update(selected.id, { code: toCode(state.settings), free: [...state.free] });
+      settle(before);
+      if (!result.ok) {
+        notice = NO_ROOM;
+        renderSaved();
+      }
+      return;
+    }
+    const names = before.map((e) => e.name);
+    let name;
+    let from;
+    if (selected.kind === "start") {
+      name = nextName(pointOf(selected.id).label, names);
+      from = selected.id;
+    } else if (selected.kind === "shared") {
+      name = nextName(SHARED_NAME, names, true);
+      from = closestStartingPoint(state.settings);
+    } else {
+      throw new TypeError(`Unknown entry kind: ${selected.kind}`);
+    }
+    const entry = { id: newId(), name, from, code: toCode(state.settings), free: [...state.free] };
+    if (!store.add(entry).ok) {
+      notice = NO_ROOM;
+      renderSaved();
+      return;
+    }
+    const origin = selected;
+    select({ kind: "saved", id: entry.id });
+    // Its changes now live in the new entry.
+    working.delete(keyOf(origin));
+    if (origin.kind === "shared") shared = null;
+    renaming = entry.id;
+    draft = entry.name;
+    settle(before);
+  }
+
+  // The second click of Delete. Deleting the selected entry selects the
+  // starting point it came from.
+  function removeEntry(id) {
+    notice = null;
+    arming = null;
+    const before = store.entries();
+    const index = before.findIndex((entry) => entry.id === id);
+    const result = store.remove(id);
+    settle(before);
+    if (!result.ok) {
+      notice = NO_ROOM;
+      renderSaved();
+      rows.get(id)?.deleteButton.focus();
+      return;
+    }
+    // The focus goes to the next row, else the one before, else Save.
+    const after = store.entries();
+    const neighbor = after[Math.min(index, after.length - 1)];
+    (neighbor ? rows.get(neighbor.id).item : saveButton).focus();
+  }
+
+  // The list can change under the page: another tab writes it, and every
+  // write here reads it again first. What points at a removed entry goes, and
+  // a removed selected entry gives way to the starting point it came from. An
+  // entry saved again elsewhere shows its new save, unless this tab has
+  // unsaved changes on it: those are kept for the visit.
+  function settle(before) {
+    const was = new Map(before.map((entry) => [entry.id, entry]));
+    const now = new Map(store.entries().map((entry) => [entry.id, entry]));
+    for (const [key, state] of working) {
+      if (!key.startsWith("saved:")) continue;
+      const id = key.slice("saved:".length);
+      const entry = now.get(id);
+      const old = was.get(id);
+      const savedElsewhere = entry && old
+        && (entry.code !== old.code || entry.free[0] !== old.free[0] || entry.free[1] !== old.free[1]);
+      if (!entry || (savedElsewhere && isSaved(state, old))) working.delete(key);
+    }
+    if (renaming !== null && !now.has(renaming)) renaming = null;
+    if (arming !== null && !now.has(arming)) arming = null;
+    if (selected.kind === "saved" && !now.has(selected.id)) select({ kind: "start", id: was.get(selected.id)?.from ?? "blue-hour" });
+    else if (!working.has(keyOf(selected))) select(selected);
+    else sync();
+  }
+
+  saveButton.addEventListener("click", saveCurrent);
+  // Escape, or a press anywhere but on the Delete button, cancels a delete.
+  document.addEventListener("pointerdown", (event) => {
+    if (arming !== null && !rows.get(arming)?.confirmButton.contains(event.target)) {
+      arming = null;
+      renderSaved();
+    }
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || arming === null) return;
+    const id = arming;
+    arming = null;
+    renderSaved();
+    rows.get(id)?.deleteButton.focus();
+  });
+  // Reads the list again, as another tab may have written it.
+  function reloadSaved() {
+    const before = store.entries();
+    store.reload();
+    settle(before);
+  }
+  // Another tab wrote the list (a null key means it cleared the storage).
+  addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) reloadSaved();
+  });
+  // Back from the back-forward cache: the storage events of the time away never came.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) reloadSaved();
+  });
+
+  const inputs = {};
+  const fmt = (spec, v) => new Intl.NumberFormat("en-US", { maximumFractionDigits: spec.decimals ?? 2 }).format(v) + (spec.unit ?? "");
+  const sectionsEl = document.getElementById("sections");
+  for (const section of SECTIONS) {
+    const head = document.createElement("button");
+    head.type = "button"; head.className = "item";
+    head.setAttribute("aria-controls", `section-${section.id}`);
+    head.innerHTML = `${icon(section.icon)}<span class="name">${section.label}</span>${icon("chevron", "chev")}`;
+    const body = document.createElement("div");
+    body.className = "section-body";
+    body.id = `section-${section.id}`;
+    const inner = document.createElement("div");
+    inner.className = "section-inner";
+    body.append(inner);
+    head.addEventListener("click", () => {
+      openSection = openSection === section.id ? null : section.id;
+      dropNotice();
+      renderSections();
+      revealWhenSettled(section.id, head, body);
+    });
+    for (const spec of section.items) {
+      const field = document.createElement("div");
+      field.className = "field";
+      if (spec.options) {
+        field.innerHTML = `<div class="field-head"><span>${spec.label}</span></div>`;
+        const seg = document.createElement("div");
+        seg.className = "segmented"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", spec.label);
+        for (const [label, value] of spec.options) {
+          const b = document.createElement("button");
+          b.type = "button"; b.textContent = label; b.title = label; b.dataset.value = value;
+          b.addEventListener("click", () => change(spec.key, value));
+          seg.append(b);
+        }
+        field.append(seg);
+        inputs[spec.key] = seg;
+      } else if (spec.color) {
+        field.innerHTML = `<div class="field-head" style="align-items:center"><label for="${spec.key}">${spec.label}</label><span class="swatch"><input type="color" id="${spec.key}"></span></div>`;
+        const input = field.querySelector("input");
+        input.addEventListener("input", () => change(spec.key, input.value));
+        inputs[spec.key] = input;
+      } else {
+        field.innerHTML = `<div class="field-head"><label for="${spec.key}">${spec.label}</label><output for="${spec.key}"></output></div>`;
+        const input = document.createElement("input");
+        const { min, max } = RANGES[spec.key];
+        Object.assign(input, { type: "range", id: spec.key, min, max, step: spec.step });
+        input.addEventListener("input", () => change(spec.key, Number(input.value)));
+        field.append(input);
+        if (spec.hint) { const s = document.createElement("small"); s.textContent = spec.hint; field.append(s); }
+        inputs[spec.key] = input;
+      }
+      inner.append(field);
+    }
+    sectionsEl.append(head, body);
+  }
+
+  // At most one category open, so the panel stays short. The page shows what
+  // this variable says, and nothing else decides it.
+  let openSection = SECTIONS.find((section) => section.open)?.id ?? null;
+  function renderSections() {
+    for (const section of SECTIONS) {
+      const open = section.id === openSection;
+      sectionsEl.querySelector(`[aria-controls="section-${section.id}"]`).setAttribute("aria-expanded", String(open));
+      const body = document.getElementById(`section-${section.id}`);
+      body.classList.toggle("open", open);
+      body.inert = !open; // closed content is out of the tab order and the accessibility tree
+    }
+  }
+
+  // Closing a category above the opened one moves its header up. Once the slide
+  // ends (at once without motion), bring the header back under the top edge of
+  // what is visible: the sticky preview on one column, the panel top otherwise.
+  // One pending reveal at a time: every click replaces it, so a cancelled or
+  // superseded slide never scrolls. It settles when the opened body's
+  // transition finishes or is cancelled, and only acts if that category is still
+  // the open one.
+  let revealToken = 0;
+  function revealWhenSettled(id, head, body) {
+    const token = ++revealToken;
+    if (openSection !== id) return;
+    const reveal = () => {
+      if (token !== revealToken || openSection !== id) return;
+      const stacked = matchMedia("(max-width: 1000px)").matches;
+      const top = stacked ? document.querySelector(".stage").getBoundingClientRect().bottom : document.querySelector(".scroll").getBoundingClientRect().top;
+      const delta = head.getBoundingClientRect().top - top;
+      if (delta >= 0) return;
+      if (stacked) window.scrollBy(0, delta); else document.querySelector(".scroll").scrollTop += delta;
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { reveal(); return; }
+    body.getBoundingClientRect(); // start the transition now, so it can be awaited
+    Promise.allSettled(body.getAnimations().map((animation) => animation.finished)).then(reveal);
+  }
+  renderSections();
+
+  const page = document.getElementById("page");
+  const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const luminance = (hex) => { const [r, g, b] = hexToRgb(hex).map(toLinear); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const field = (key) => inputs[key].closest(".field");
+
+  // The page follows the ribbon's background: dark or light mock content, and
+  // the color of each block. Only the color: without WebGL2, the library draws
+  // its gradient as the block's background image.
+  function renderBackground() {
+    const { background } = current().settings;
+    page.dataset.theme = luminance(background) > 0.4 ? "light" : "dark";
+    for (const b of page.querySelectorAll(".block")) b.style.backgroundColor = background;
+  }
+
+  function sync() {
+    const values = panelValues(current());
+    for (const section of SECTIONS) for (const spec of section.items) {
+      const el = inputs[spec.key];
+      const value = values[spec.key];
+      if (spec.options) for (const b of el.children) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+      else if (spec.color) el.value = value;
+      else {
+        const { min, max } = RANGES[spec.key];
+        el.value = value;
+        el.style.setProperty("--fill", `${((value - min) / (max - min)) * 100}%`);
+        el.parentElement.querySelector("output").value = fmt(spec, value);
+      }
+    }
+    renderBackground();
+    field("free0").classList.toggle("muted", values.colorMode === "afterglow");
+    field("free1").classList.toggle("muted", values.colorMode === "afterglow");
+    field("blurRadius").classList.toggle("muted", values.blur === "none");
+    field("bokehBoost").classList.toggle("muted", values.blur !== "bokeh");
+    field("turbulenceSize").classList.toggle("muted", values.turbulence === 0);
+    field("focus").classList.toggle("muted", values.aperture === 0);
+    field("bladeRotation").classList.toggle("muted", values.blades < 3 || (values.aperture === 0 && values.blur !== "bokeh"));
+    field("blades").classList.toggle("muted", values.aperture === 0 && values.blur !== "bokeh");
+    field("grainSize").classList.toggle("muted", values.grain === 0);
+    for (const b of presetsEl.children) b.setAttribute("aria-pressed", String(selected.kind === "start" && b.dataset.preset === selected.id));
+    const label = entryLabel(selected);
+    const reset = document.getElementById("reset");
+    if (selected.kind === "start") reset.title = `Restores "${label}" to its original state`;
+    else if (selected.kind === "saved") reset.title = `Restores "${label}" to its last save`;
+    else if (selected.kind === "shared") reset.title = `Restores "${label}" as it was opened`;
+    document.getElementById("count").textContent = `${values.threads} thread${values.threads > 1 ? "s" : ""}, ${label}`;
+    renderSaved();
+    renderMeter();
+    renderExport();
+  }
+  document.getElementById("reset").addEventListener("click", () => {
+    commitRename();
+    setWorking(initialWorking(selected));
+  });
+
+  // --- Ribbon --------------------------------------------------------------------
+  // Without WebGL2, the library draws a CSS gradient instead.
+  if (!isWebGL2Supported()) page.insertAdjacentHTML("beforeend", "<p style='position:absolute;inset:auto 16px 16px'>WebGL2 is not available in this browser.</p>");
+  {
+    // The graphics card's name, from a throwaway context released right away.
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (gl) {
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      const gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown graphics card";
+      document.getElementById("device").textContent = `Screen ×${(devicePixelRatio || 1).toFixed(2)} · ${gpu}`;
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  }
+
+  const pauseButton = document.getElementById("pause");
+  const fpsText = document.getElementById("fps");
+  const meter = document.getElementById("meterArc");
+
+  // Playing or paused: one variable, and the ribbon, the button and the meter
+  // follow it. With reduced motion asked, the ribbon starts paused, and Play
+  // still works: that is why the ribbon ignores the preference itself.
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function renderPlaying() {
+    if (playing) ribbon.play();
+    else ribbon.pause();
+    pauseButton.textContent = playing ? "Pause" : "Play";
+    renderMeter();
+  }
+  pauseButton.addEventListener("click", () => {
+    playing = !playing;
+    dropNotice();
+    renderPlaying();
+  });
+
+  // The frame rate the library measures, read once per second, with the arc
+  // full at 60. The library reports 0 whenever the ribbon is not animating,
+  // so the text says why instead.
+  function renderMeter() {
+    const fps = Math.round(ribbon.getMetrics().fps);
+    const still = isStill(current().settings);
+    const measured = playing && !still && fps > 0;
+    fpsText.textContent = !playing ? "Paused" : still ? "Still" : measured ? `${fps} fps` : "—";
+    meter.style.strokeDashoffset = String(62.8 * (1 - (measured ? Math.min(fps, 60) / 60 : 0)));
+  }
+
+  // Which block carries the script: one variable, and the page shows it. The
+  // ribbon lives in that block, so it takes the block's own shape.
+  let block = "header";
+  let ribbon = null;
+  function renderBlock() {
+    for (const ctx of page.querySelectorAll(".ctx")) ctx.classList.toggle("active", ctx.dataset.ctx === block);
+    const target = page.querySelector(`.ctx[data-ctx="${block}"] .block`);
+    if (ribbon?.target !== target) {
+      // The new ribbon comes before the old one goes, so the page's WebGL
+      // context stays alive and its shaders are not built again.
+      const previous = ribbon;
+      ribbon = createRibbon({ target, respectReducedMotion: false, ...current().settings });
+      previous?.destroy();
+      // destroy() puts back the color the old block had when its ribbon came.
+      renderBackground();
+      renderPlaying();
+    }
+    for (const b of document.querySelectorAll(".blocks button")) b.setAttribute("aria-pressed", String(b.dataset.block === block));
+  }
+  for (const b of document.querySelectorAll(".blocks button")) {
+    b.addEventListener("click", () => { block = b.dataset.block; dropNotice(); renderBlock(); });
+  }
+
+  // --- Export --------------------------------------------------------------------
+  // The dialog gives what is on screen, unsaved changes included, for the
+  // selected block. Its texts are export.js's, as they come.
+  const exportButton = document.getElementById("export");
+  const dialog = document.getElementById("export-dialog");
+  const titleEl = document.getElementById("export-title");
+  const linkEl = document.getElementById("export-link");
+  const codeEl = document.getElementById("export-code");
+  const tabButtons = [...document.querySelectorAll("#export-tabs button")];
+  const textEl = document.getElementById("export-text");
+  const jsonLine = document.getElementById("export-json-line");
+  const downloadButton = document.getElementById("export-download");
+  const copyButtons = {
+    link: document.getElementById("copy-link"),
+    code: document.getElementById("copy-code"),
+    text: document.getElementById("copy-text"),
+  };
+  // Where each text shows, for selecting it by hand.
+  const copySources = { link: linkEl, code: codeEl, text: textEl };
+  const importInput = document.getElementById("import-text");
+  const importErrorEl = document.getElementById("import-error");
+  const UNREADABLE = "This code can't be read.";
+  // Any letter case: Chromium on a Mac names its platform "macOS", Safari "MacIntel".
+  const COPY_KEYS = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") ? "Press ⌘C" : "Press Ctrl+C";
+
+  // The dialog's own state. `exportOpen` says whether it shows, `exportTab`
+  // which text it gives, `copied` which Copy button says what happened
+  // ({ target, label }: "Copied", or the keys to press), `importText` what
+  // the import field holds and `importError` the line under it.
+  let exportOpen = false;
+  let exportTab = "html";
+  let copied = null;
+  let copiedTimer = 0;
+  let importText = "";
+  let importError = null;
+
+  // Ties in the npm snippet's preset go to the entry's own starting point.
+  function preferOf(ref) {
+    if (ref.kind === "start") return ref.id;
+    if (ref.kind === "saved") return savedEntry(ref.id)?.from;
+    return undefined; // the shared setting has none
+  }
+
+  function tabText(settings, name) {
+    if (exportTab === "html") return htmlSnippet(settings, block);
+    if (exportTab === "npm") return npmSnippet(settings, block, preferOf(selected));
+    if (exportTab === "json") return jsonText(settings);
+    return claudeText({ settings, block, name, origin: location.origin });
+  }
+
+  // Everything the dialog gives, keyed like the Copy buttons.
+  function exportTexts() {
+    const { settings } = current();
+    const name = entryLabel(selected);
+    const code = toCode(settings);
+    return { name, link: buildLink(location.origin, code, block), code, text: tabText(settings, name) };
+  }
+
+  // Text is only replaced when it changes, so a selection in it survives a redraw.
+  function show(el, value) {
+    if (el.textContent !== value) el.textContent = value;
+  }
+
+  // The page shows what the dialog's state says, and nothing else decides it.
+  function renderExport() {
+    if (!exportOpen) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const texts = exportTexts();
+    show(titleEl, `Export "${texts.name}"`);
+    show(linkEl, texts.link);
+    show(codeEl, texts.code);
+    for (const b of tabButtons) b.setAttribute("aria-pressed", String(b.dataset.tab === exportTab));
+    show(textEl, texts.text);
+    jsonLine.hidden = exportTab !== "json";
+    downloadButton.hidden = exportTab !== "json";
+    for (const [target, button] of Object.entries(copyButtons)) show(button, copied?.target === target ? copied.label : "Copy");
+    if (importInput.value !== importText) importInput.value = importText;
+    show(importErrorEl, importError ?? "");
+    if (!dialog.open) dialog.showModal();
+  }
+
+  exportButton.addEventListener("click", () => {
+    // A name being typed is kept first, so the title uses it.
+    commitRename();
+    dropNotice();
+    exportOpen = true;
+    clearTimeout(copiedTimer);
+    copied = null;
+    importText = "";
+    importError = null;
+    renderExport();
+  });
+  document.getElementById("export-close").addEventListener("click", () => {
+    exportOpen = false;
+    renderExport();
+  });
+  // Escape: the state closes the dialog, at once, so no redraw in between can
+  // open it again.
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    exportOpen = false;
+    renderExport();
+  });
+  // Every way of closing ends here: `exportOpen` follows if the browser
+  // closed the dialog on its own, and the focus goes back to Export.
+  dialog.addEventListener("close", () => {
+    exportOpen = false;
+    clearTimeout(copiedTimer);
+    exportButton.focus();
+  });
+
+  for (const b of tabButtons) {
+    b.addEventListener("click", () => {
+      exportTab = b.dataset.tab;
+      if (copied?.target === "text") copied = null;
+      importError = null;
+      renderExport();
+    });
+  }
+
+  // The clipboard API first. It needs a secure context, so a phone on the LAN
+  // over http has none: then execCommand on a hidden field, placed in the
+  // dialog because a modal dialog makes the rest of the page inert. If both
+  // fail, the text is left selected and the button names the keys to press.
+  async function copy(target) {
+    const text = exportTexts()[target];
+    let ok = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {}
+    }
+    if (!ok) ok = copyByCommand(text);
+    clearTimeout(copiedTimer);
+    copied = { target, label: ok ? "Copied" : COPY_KEYS };
+    importError = null;
+    renderExport();
+    if (ok) {
+      copiedTimer = setTimeout(() => {
+        copied = null;
+        renderExport();
+      }, 1500);
+    } else {
+      const range = document.createRange();
+      range.selectNodeContents(copySources[target]);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+  }
+
+  function copyByCommand(text) {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.readOnly = true;
+    // 16px: iOS zooms into a smaller field when it takes the focus.
+    field.style.cssText = "position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px";
+    const focused = document.activeElement;
+    dialog.append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    field.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    field.remove();
+    focused?.focus({ preventScroll: true });
+    return ok;
+  }
+
+  for (const [target, button] of Object.entries(copyButtons)) button.addEventListener("click", () => copy(target));
+
+  downloadButton.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([`${jsonText(current().settings)}\n`], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName(entryLabel(selected));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // A setting opened from a link or "Open a code" becomes the shared setting,
+  // selected, on the link's block when it names one. A new one replaces the
+  // old, changes and all. Only once the page is drawn: it moves the ribbon.
+  // The ribbon moves after the selection, since it is made from the selected
+  // entry's settings, and those of a replaced shared setting are gone.
+  function openShared(settings, linkBlock) {
+    shared = sharedOf(settings);
+    working.delete(keyOf(SHARED));
+    if (linkBlock !== null) block = linkBlock;
+    select(SHARED);
+    if (linkBlock !== null) renderBlock();
+  }
+
+  // The link in the address, read, then cleaned so a reload does not open it
+  // again. Null when there is none; its settings are null when its code can't
+  // be read.
+  function takeLink() {
+    const link = parseLinkHash(location.hash);
+    if (link.code === null) return null;
+    history.replaceState(null, "", location.pathname + location.search);
+    return { settings: fromCode(link.code), block: link.block };
+  }
+
+  // The block a pasted playground link names, from its hash, or null.
+  function pastedBlock(text) {
+    const trimmed = text.trim();
+    const hash = trimmed.indexOf("#");
+    return trimmed.includes("code=s1.") && hash !== -1 ? parseLinkHash(trimmed.slice(hash)).block : null;
+  }
+
+  // "Open a code": a short code, a link or JSON, checked like createRibbon
+  // checks its options. A setting that passes becomes the shared setting,
+  // selected, and the dialog closes; anything else changes nothing.
+  importInput.addEventListener("input", () => {
+    importText = importInput.value;
+    if (importError !== null) {
+      importError = null;
+      renderExport();
+    }
+  });
+  document.getElementById("import").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const settings = parseImport(importText);
+    if (settings === null) {
+      importError = UNREADABLE;
+      renderExport();
+      return;
+    }
+    const linkBlock = pastedBlock(importText);
+    exportOpen = false;
+    importText = "";
+    importError = null;
+    openShared(settings, linkBlock);
+  });
+
+  // A link the page opens with: its setting becomes the shared setting, on
+  // its block. This runs before the first draw, which creates the ribbon with
+  // the setting, so it sets the state itself.
+  {
+    const link = takeLink();
+    if (link !== null && link.settings === null) notice = BAD_LINK;
+    else if (link !== null) {
+      shared = sharedOf(link.settings);
+      selected = SHARED;
+      working.set(keyOf(SHARED), initialWorking(SHARED));
+      if (link.block !== null) block = link.block;
+    }
+  }
+
+  renderBlock();
+  sync();
+  setInterval(renderMeter, 1000);
+
+  // A link pasted into the address bar of this tab, already open on /senja.
+  addEventListener("hashchange", () => {
+    const link = takeLink();
+    if (link === null) return;
+    if (link.settings === null) {
+      notice = BAD_LINK;
+      renderSaved();
+    } else openShared(link.settings, link.block);
+  });
+</script>
+</body>
+</html>

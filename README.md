@@ -379,6 +379,20 @@ The visual tests run in Chrome:
 CHROME_PATH="/path/to/chrome" npm run test:visual
 ```
 
+The playground lives in `playground/`. To run it on your machine:
+
+```sh
+npm run playground
+```
+
+It builds the library, copies it next to the page as `playground/senja.js`, then prints the address to open. The page loads its files from `/senja/`, so host the folder at that path, with `playground/senja.js` in it.
+
+Its checks run in Chrome too:
+
+```sh
+CHROME_PATH="/path/to/chrome" npm run test:playground
+```
+
 ## License
 
 The Senja library source code is available under the MIT License. The Senja name, branding and demo-site assets are not covered by this license.

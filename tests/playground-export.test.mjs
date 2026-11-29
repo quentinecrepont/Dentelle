@@ -1,0 +1,157 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { KEYS, startingSettings, toCode, STARTING_POINTS } from "../playground/settings.js";
+import {
+  BLOCKS, buildLink, parseLinkHash, parseImport, presetValue,
+  htmlSnippet, npmSnippet, jsonText, fileName, claudeText,
+} from "../playground/export.js";
+
+const blueHour = startingSettings("blue-hour");
+
+test("BLOCKS and buildLink", () => {
+  assert.deepEqual(BLOCKS, ["header", "section", "footer"]);
+  assert.equal(buildLink("http://x", "s1.abc", "footer"), "http://x/senja#code=s1.abc&block=footer");
+});
+
+test("htmlSnippet", () => {
+  assert.equal(
+    htmlSnippet(blueHour, "header"),
+    [
+      '<script type="module" src="https://unpkg.com/senja@0.1"></script>',
+      "",
+      '<header data-senja="blue-hour" style="background-color: #121315">',
+      "  <!-- Your content -->",
+      "</header>",
+    ].join("\n"),
+  );
+  const edited = { ...blueHour, threads: 90 };
+  const html = htmlSnippet(edited, "footer");
+  assert.ok(html.includes(`data-senja="${toCode(edited)}"`));
+  assert.ok(html.includes("<footer ") && html.includes("</footer>"));
+});
+
+test("npmSnippet", () => {
+  assert.equal(
+    npmSnippet({ ...blueHour, threads: 90, twist: 1.4 }, "header"),
+    [
+      "// npm install senja",
+      'import { createRibbon } from "senja";',
+      "",
+      'const target = document.querySelector("header");',
+      "if (target) {",
+      "  createRibbon({",
+      "    target,",
+      '    preset: "blue-hour",',
+      "    threads: 90,",
+      "    twist: 1.4,",
+      "  });",
+      "}",
+    ].join("\n"),
+  );
+  const ag = npmSnippet(startingSettings("afterglow"), "section");
+  assert.ok(ag.includes("    target,\n    preset: \"afterglow\",\n  });"));
+  const free = npmSnippet({ ...blueHour, colorStops: ["#111111", "#222222"] }, "header");
+  assert.ok(free.includes('    colorStops: ["#111111", "#222222"],'));
+  const motion = npmSnippet({ ...blueHour, noiseType: "simplex" }, "header");
+  assert.ok(motion.includes('    noiseType: "simplex",'));
+});
+
+test("jsonText", () => {
+  const text = jsonText(blueHour);
+  assert.deepEqual(JSON.parse(text), blueHour);
+  assert.deepEqual(Object.keys(JSON.parse(text)), [...KEYS]);
+  assert.ok(!text.endsWith("\n"));
+});
+
+test("presetValue", () => {
+  for (const { id } of STARTING_POINTS) assert.equal(presetValue(startingSettings(id)), id);
+  const edited = { ...blueHour, threads: 90 };
+  assert.equal(presetValue(edited), toCode(edited));
+});
+
+test("round trip", () => {
+  const all = [...STARTING_POINTS.map((p) => startingSettings(p.id)), { ...blueHour, threads: 90, twist: 1.4, colorStops: ["#111111", "#222222", "#333333"] }];
+  for (const s of all) {
+    assert.deepEqual(parseImport(toCode(s)), s);
+    assert.deepEqual(parseImport(buildLink("http://x", toCode(s), "footer")), s);
+    assert.deepEqual(parseImport(jsonText(s)), s);
+  }
+});
+
+test("parseImport refuses and trims", () => {
+  assert.equal(parseImport("hello"), null);
+  assert.equal(parseImport("{bad"), null);
+  assert.equal(parseImport("https://x/senja#block=footer"), null);
+  assert.equal(parseImport("s1.!!!"), null);
+  assert.equal(parseImport(undefined), null);
+  assert.deepEqual(parseImport('  {"twist": 2}  '), { ...blueHour, twist: 2 });
+});
+
+test("parseImport: a JSON preset is the base, as in createRibbon", () => {
+  const afterglow = startingSettings("afterglow");
+  // A starting point's name.
+  assert.deepEqual(parseImport('{"preset": "afterglow", "threads": 90}'), { ...afterglow, threads: 90 });
+  assert.deepEqual(parseImport('{"preset": "nacreous-cloud"}'), startingSettings("nacreous-cloud"));
+  // A short code.
+  const code = toCode({ ...afterglow, twist: 2 });
+  assert.deepEqual(parseImport(JSON.stringify({ preset: code, threads: 90 })), { ...afterglow, twist: 2, threads: 90 });
+  // The other keys go through the usual checks on top of it; null counts as missing.
+  assert.deepEqual(
+    parseImport('{"preset": "afterglow", "threads": 500, "background": "#ABC", "speed": null}'),
+    { ...afterglow, threads: 200, background: "#aabbcc" },
+  );
+  assert.equal(parseImport('{"preset": "afterglow", "blur": "soft"}'), null);
+  // An unknown name, a bad code or a preset that is not text: createRibbon throws, so the import fails.
+  assert.equal(parseImport('{"preset": "dawn", "threads": 90}'), null);
+  assert.equal(parseImport('{"preset": "Afterglow"}'), null);
+  assert.equal(parseImport('{"preset": "s1.!!!"}'), null);
+  assert.equal(parseImport('{"preset": 3}'), null);
+  assert.equal(parseImport('{"preset": null}'), null);
+  // Without a preset, the missing keys still come from Blue Hour.
+  assert.deepEqual(parseImport('{"threads": 90}'), { ...blueHour, threads: 90 });
+});
+
+test("parseLinkHash", () => {
+  assert.deepEqual(parseLinkHash("#code=s1.abc&block=footer"), { code: "s1.abc", block: "footer" });
+  assert.deepEqual(parseLinkHash("#code=s1.abc&block=nav"), { code: "s1.abc", block: null });
+  assert.deepEqual(parseLinkHash(""), { code: null, block: null });
+});
+
+test("fileName", () => {
+  assert.equal(fileName("Blue Hour 2"), "blue-hour-2.json");
+  assert.equal(fileName("Hero, warmer!"), "hero-warmer.json");
+  assert.equal(fileName("Été"), "ete.json");
+  assert.equal(fileName("夕焼け"), "senja-settings.json");
+});
+
+test("claudeText", () => {
+  const origin = "https://quentinecrepont.com";
+  const json = jsonText(blueHour);
+  const link = buildLink(origin, toCode(blueHour), "section");
+  const expected = [
+    "Add a Senja ribbon of light behind a section of this site.",
+    "",
+    "1. Install it: npm install senja",
+    "2. Save these settings as senja/blue-hour.json:",
+    json,
+    "3. Once the element exists, create the ribbon:",
+    '   import { createRibbon } from "senja";',
+    '   import settings from "./senja/blue-hour.json";',
+    "   createRibbon({ target: <the element>, ...settings });",
+    "   In TypeScript, write ...(settings as RibbonOptions), with",
+    '   import type { RibbonOptions } from "senja": JSON strings are typed',
+    "   as plain strings.",
+    "4. Set the element's CSS background to #121315, so its text stays",
+    "   readable before the ribbon draws.",
+    "5. In a single-page app, call destroy() on the ribbon when the element",
+    "   leaves the page.",
+    "",
+    "Keep the settings in that JSON file. To tune them again, open",
+    `${link}, export, and replace the file.`,
+    "",
+    `API: ${origin}/senja/llms.txt`,
+  ].join("\n");
+  assert.equal(claudeText({ settings: blueHour, block: "section", name: "Blue Hour", origin }), expected);
+  assert.ok(claudeText({ settings: blueHour, block: "header", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's header."));
+  assert.ok(claudeText({ settings: blueHour, block: "footer", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's footer."));
+});

@@ -1,0 +1,178 @@
+# Senja
+
+> Senja 0.1.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 15.4 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
+
+Senja is not on npm until its 0.1.0 release is published. The npm and script tag snippets below work once it is.
+
+## Install
+
+- npm: `npm install senja`
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.1"></script>`. The `@0.1` keeps a page on 0.1, which still gets fixes.
+- In a bundler, `import "senja/auto"` runs the `data-senja` scan, or call `autoInit()` after adding elements to the page.
+
+## Quick start
+
+JavaScript:
+
+```js
+import { createRibbon } from "senja";
+
+const target = document.querySelector("header"); // a tag selector keeps strict TypeScript happy
+if (target) {
+  const ribbon = createRibbon({ target, preset: "blue-hour" });
+}
+```
+
+HTML only:
+
+```html
+<script type="module" src="https://unpkg.com/senja@0.1"></script>
+
+<section data-senja="nacreous-cloud" style="background-color: #f6f6f4">
+  <h1>Hello</h1>
+</section>
+```
+
+Every element with a `data-senja` attribute gets a ribbon when the script loads. The value is a preset name or a short code. An empty attribute uses Blue Hour. An invalid value logs a `console.warn` that starts with `senja:` and that element is skipped.
+
+Notes:
+- The ribbon fills the target and sits behind its content. Senja sets `isolation: isolate` on the target, and `position: relative` when the target is static. `destroy()` puts both back.
+- The canvas is the target's first child.
+- Give Senja a block, not a whole long page. A very tall target renders at a lower resolution.
+- Set the block's CSS background to the preset's `background` color, so text stays readable before the script loads or if WebGL fails.
+- In a single-page app, call `destroy()` on a ribbon before its block leaves the page, including the ribbons `autoInit()` returns.
+
+## Presets
+
+Three starting points. Pick one with `preset`, then override any setting on top of it. `ribbonPresets` holds the full settings of each.
+
+- `blue-hour` (default): a thin blue and white ribbon, twisting on a near-black background.
+- `nacreous-cloud`: a wide, tilted ribbon with an iridescent sheen, on a light background.
+- `afterglow`: dense, slow, horizontal threads with colors sampled from a physically based sky simulation, on a deep night background.
+
+```js
+createRibbon({ target, preset: "afterglow", speed: 0.05 });
+```
+
+## Options
+
+Numbers outside their range are clamped. Any other invalid value throws a `TypeError` before Senja touches the page: a color that is not hex, an unknown preset or name, a `NaN`, a `target` that is not an element. Defaults below are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Shape lengths are relative to half the block's height. Angles are in degrees. Unknown keys are ignored.
+
+### Creation
+
+- `target`: HTMLElement, default `document.body`. The block that receives the ribbon.
+- `preset`: a preset name or a short code, default `"blue-hour"`. Starting settings.
+- `quality`: `"auto"`, `"high"`, `"medium"` or `"low"`, default `"auto"`. With `"auto"`, Senja watches its frame times, lowers its internal resolution and detail when frames run late and goes back up when the device catches up. It never changes your settings.
+- `respectReducedMotion`: boolean, default `true`. Shows a still image when the visitor asks for less motion, and starts moving again if they turn the preference off while the page is open. Set `false` to ignore the preference.
+
+### Shape
+
+- `threads`: 1 to 200 (integer), default 56. Number of threads.
+- `lineWidth`: 0.5 to 6, default 1.1. Thread thickness in CSS pixels.
+- `width`: 0 to 0.8, default 0.2. How far the threads spread apart.
+- `amplitude`: 0 to 0.8, default 0.2. Height of the waves.
+- `noiseSize`: 0.2 to 4, default 1.2. Length of the waves. Larger is longer and calmer.
+- `noiseDetail`: 1 to 5 (integer), default 3. Layers of noise.
+- `noiseType`: `"perlin"`, `"simplex"`, `"value"` or `"cellular"`, default `"perlin"`. Character of the waves.
+- `twist`: 0 to 3, default 1.1. How much the ribbon twists on itself.
+- `turbulence`: 0 to 1.5, default 0.08. Small irregularities along each thread.
+- `turbulenceSize`: 0.2 to 4, default 1. Size of those irregularities.
+- `curvature`: -1 to 1, default 0. Bends the ribbon into an arc. Negative values bend it the other way.
+
+### Motion
+
+- `speed`: -1 to 1, default 0.2. Animation speed. Negative runs it backwards. 0 stops the ribbon, but grain and iridescence keep moving on their own.
+- `motion`: `"slide"`, `"evolve"` or `"both"`, default `"evolve"`. `slide` carries the ribbon sideways, `evolve` changes its shape in place.
+
+### Camera
+
+- `tilt`: -85 to 85, default 0. Tilts the ribbon toward or away from you.
+- `turn`: -80 to 80, default 0. Turns the ribbon around the vertical axis.
+- `roll`: -45 to 45, default 0. Rotates the view.
+- `distance`: 0.3 to 2.5, default 1. Distance from the ribbon.
+- `height`: 0.15 to 0.85, default 0.62. Vertical position in the block: 0 is the top, 1 the bottom.
+
+### Lens
+
+- `aperture`: 0 to 1, default 0.15. Strength of the out-of-focus blur. 0 keeps everything sharp.
+- `focus`: -1 to 1, default 0. -1 focuses on the nearest visible part of the ribbon, 1 on the farthest.
+- `blades`: 2 to 9 (integer), default 2. Shape of the blur: 2 is round, 3 to 9 is a polygon with that many sides.
+- `bladeRotation`: 0 to 60, default 0. Rotates the polygon.
+
+### Color and light
+
+- `background`: hex color, default `"#121315"`. `#rgb` or `#rrggbb`, any letter case.
+- `colorStops`: 2 to 6 hex colors, default `["#86a6dc", "#ffffff"]`. Colors along the ribbon, blended in OKLCH, or in OKLab next to a near-gray stop.
+- `palette`: `"custom"`, default `"custom"`. Reserved for a later version. Use `colorStops`.
+- `iridescence`: 0 to 1, default 0. Mixes in a rainbow sheen.
+- `intensity`: 0.1 to 3, default 1. Brightness of the threads.
+- `glow`: 0 to 2, default 0.7. Strength of the halo around the ribbon.
+- `response`: `"soft"` or `"punchy"`, default `"punchy"`. When highlights start rolling off toward white. `soft` starts earlier, `punchy` starts later and keeps more color.
+
+### Blur and grain
+
+- `blur`: `"none"`, `"gaussian"` or `"bokeh"`, default `"none"`. Blurs the whole image, on top of the lens.
+- `blurRadius`: 0 to 150, default 14. Blur size in CSS pixels.
+- `bokehBoost`: 0 to 1, default 0.6. With `bokeh`, makes bright spots stand out as discs.
+- `grain`: 0 to 1, default 0. Film grain strength.
+- `grainSize`: 1 to 4, default 1.3. Grain size in CSS pixels.
+
+## Methods
+
+`createRibbon(options)` returns a ribbon:
+
+```js
+import { createRibbon } from "senja";
+
+const ribbon = createRibbon({ target });
+ribbon.update({ preset: "nacreous-cloud", speed: 0.3 });
+ribbon.pause();
+ribbon.play();
+console.log(ribbon.getMetrics()); // { fps: 60, qualityLevel: 0, renderer: "webgl2" }
+ribbon.destroy();
+```
+
+- `target`: the block the ribbon lives in.
+- `update(options)`: changes settings, the others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too.
+- `play()` and `pause()`: resume or stop the animation. A paused ribbon keeps its last image.
+- `destroy()`: removes the canvas and puts the target's styles back.
+- `getSettings()`: the settings in use, as a frozen object.
+- `getMetrics()`: `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.
+
+Other exports: `isWebGL2Supported()`, `autoInit()`, `ribbonPresets`, `encodeSettings`, `decodeSettings`, `VERSION`, and the `RibbonOptions` type.
+
+## Short codes
+
+A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`, followed by base64url JSON that stores only the differences from Blue Hour as it is in 0.1. Use it as the `preset` option or as a `data-senja` value. A code keeps its meaning across releases. An invalid code throws `senja: invalid code`.
+
+```js
+import { createRibbon, encodeSettings, decodeSettings, ribbonPresets } from "senja";
+
+const code = encodeSettings({ ...ribbonPresets["blue-hour"], threads: 90 });
+// "s1.eyJ0aHJlYWRzIjo5MH0"
+createRibbon({ target, preset: code });
+decodeSettings(code); // { threads: 90 }
+```
+
+```html
+<section data-senja="s1.eyJ0aHJlYWRzIjo5MH0"></section>
+```
+
+The playground at https://quentinecrepont.com/senja exports a short code, a link, an HTML snippet, an npm snippet and a JSON file for any setting. To pass a settings JSON file to `createRibbon` in strict TypeScript, write `createRibbon({ target, ...(settings as RibbonOptions) })` with `import type { RibbonOptions } from "senja"`, because JSON strings are typed as plain strings.
+
+## Accessibility and fallback
+
+- Reduced motion: with `respectReducedMotion: true` (the default), a visitor who asks for reduced motion sees one still image.
+- Fallback: without WebGL2, or if the GPU context fails, the block gets a CSS gradient made from `background` and `colorStops`. Nothing throws, and `getMetrics().renderer` is `"css"`.
+- The ribbon is decoration: its canvas is hidden from screen readers. Check that text stays readable on top of it.
+
+## Performance
+
+- All ribbons on a page share one WebGL context. Each one pauses when it leaves the screen or when the tab is hidden, and releases its GPU memory until it returns.
+- A ribbon that does not move is not redrawn. Senja draws at most about 60 frames per second.
+- `getMetrics().qualityLevel` is the level in use, 0 (best) to 3. `"high"` stays on level 0, `"medium"` on level 2, `"low"` on level 3.
+
+## Links
+
+- [README](https://github.com/quentinecrepont/Senja): full documentation, source and license (MIT for the library source).
+- [Playground](https://quentinecrepont.com/senja): tune a ribbon, save it in the browser and export it.

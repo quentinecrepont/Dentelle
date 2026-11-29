@@ -44,8 +44,11 @@
   "scripts": {
     "build": "npm run typecheck && vite build && vite build --mode auto && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && tsc -p tsconfig.unit.json && tsc -p tsconfig.test.json && node --test",
+    "test": "npm run build && npm run playground:lib && tsc -p tsconfig.unit.json && tsc -p tsconfig.test.json && node --test",
     "test:visual": "npm run build && node tests/visual/checks.mjs",
+    "test:playground": "npm run build && npm run playground:lib && node --test --test-concurrency=1 \"tests/playground/*.check.mjs\"",
+    "playground": "npm run build && npm run playground:lib && node tests/playground/server.mjs",
+    "playground:lib": "node -e \"require('node:fs').copyFileSync('dist/index.js', 'playground/senja.js')\"",
     "prepare": "npm run build"
   },
   "devDependencies": {

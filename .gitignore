@@ -13,3 +13,6 @@ spike/
 scripts/sample-afterglow.mjs
 docs/superpowers/
 docs/decisions.md
+
+# Built by npm run playground:lib from dist/index.js.
+playground/senja.js
