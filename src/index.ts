@@ -6,7 +6,7 @@ import { createPrograms, RibbonRenderer } from "./renderer.js";
 import { renderSize } from "./renderSize.js";
 import { decodeSettings, encodeSettings } from "./shortCode.js";
 
-export const VERSION = "0.1.1";
+export const VERSION = "0.1.2";
 
 export { autoInit, createRibbon, decodeSettings, encodeSettings, isWebGL2Supported, ribbonPresets };
 export type {
