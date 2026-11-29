@@ -16,3 +16,8 @@ test("levels lower cost step by step", () => {
     }
   }
 });
+
+test("only the lowest level caps the output pixel ratio, at 2x", () => {
+  assert.equal(QUALITY_LEVELS[3].maxOutputRatio, 2);
+  for (const level of [0, 1, 2]) assert.equal(QUALITY_LEVELS[level].maxOutputRatio, undefined, `level ${level}`);
+});

@@ -66,3 +66,40 @@ test("does not initialise twice", () => {
   assert.equal(run().length, 1);
   assert.equal(run().length, 0);
 });
+
+test("destroy lets a later autoInit set the element up again", () => {
+  const browser = pageWith("blue-hour");
+  const [element] = browser.document.querySelectorAll("[data-senja]");
+  const [ribbon] = run();
+  ribbon.destroy();
+  assert.equal(element.dataset.senjaReady, undefined);
+  const [again] = run();
+  assert.ok(again, "a second ribbon on the kept element");
+  assert.equal(element.dataset.senjaReady, "true");
+  ribbon.destroy(); // the first ribbon again: the second one keeps its mark
+  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(run().length, 0);
+});
+
+test("destroy keeps a data-senja-ready that the page set", () => {
+  const browser = pageWith("afterglow");
+  const [element] = browser.document.querySelectorAll("[data-senja]");
+  element.dataset.senjaReady = "true";
+  assert.equal(run().length, 0);
+  const ribbon = senja.createRibbon({ target: element });
+  instances.push(ribbon);
+  ribbon.destroy();
+  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(run().length, 0);
+});
+
+test("destroying another ribbon on an element that autoInit set up keeps its mark", () => {
+  const browser = pageWith("blue-hour");
+  const [element] = browser.document.querySelectorAll("[data-senja]");
+  run();
+  const other = senja.createRibbon({ target: element });
+  instances.push(other);
+  other.destroy();
+  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(run().length, 0);
+});

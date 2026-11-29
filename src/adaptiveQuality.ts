@@ -2,6 +2,13 @@
 const REFERENCE_INTERVAL_MS = 1_000 / 60;
 const SLOW_FRAME_MS = 24;
 const POOR_P95_MS = 28;
+/** A sample this slow steps down without waiting for a second poor one. */
+const VERY_POOR_P95_MS = 2 * POOR_P95_MS;
+/**
+ * Share of slow frames a very poor sample also needs: a device that is slow,
+ * not a few long tasks (a page load, a route change) in a smooth second.
+ */
+const VERY_POOR_SLOW_SHARE = 0.5;
 const STABLE_P95_MS = 20;
 const POOR_SLOW_SHARE = 0.18;
 const STABLE_SLOW_SHARE = 0.05;
@@ -14,6 +21,8 @@ const PROBE_MIN_IMPROVEMENT = 0.15;
 export interface QualityProbe {
   /** Level to return to if the lowest level does not help. */
   fromLevel: number;
+  /** Level to keep if it does. */
+  toLevel: number;
   /** Frame-time P95 measured just before the probe. */
   frameTimeP95Ms: number;
 }
@@ -65,6 +74,11 @@ export function percentile(values: readonly number[], ratio: number): number {
  * the lowest level is tested for one sample. If frames do not get faster,
  * the previous level returns and the measured cadence becomes the new normal.
  *
+ * Two poor samples start that check, one step down. A sample in between
+ * that is neither poor nor stable keeps the count; only a stable one resets
+ * it. A very poor sample, over twice the poor threshold with most frames
+ * slow, starts it at once, and from level 0 it steps down two levels.
+ *
  * A level that fails right after a step up to it is not retried at once:
  * each such failure doubles the stable samples needed to try it again (5, 10,
  * 20, 40, then 60 at most). It is always tried again in the end, so quality
@@ -90,6 +104,8 @@ export function evaluateQualitySample(
   const slowShare = slowFrames / frameIntervals.length;
   const isPoor = frameTimeP95 > POOR_P95_MS * scale
     || slowShare > POOR_SLOW_SHARE;
+  const isVeryPoor = frameTimeP95 > VERY_POOR_P95_MS * scale
+    && slowShare > VERY_POOR_SLOW_SHARE;
   const isStable = frameTimeP95 < STABLE_P95_MS * scale
     && slowShare < STABLE_SLOW_SHARE;
 
@@ -109,12 +125,12 @@ export function evaluateQualitySample(
         probe: null,
       };
     }
-    // Senja was the cause: keep one step down from the original level. If
+    // Senja was the cause: keep the step down from the original level. If
     // that level had just been stepped up to, wait longer before the next try.
     const failedAfterStepUp = state.steppedUpTo === fromLevel;
     return {
       ...state,
-      level: Math.min(fromLevel + 1, maxLevel),
+      level: state.probe.toLevel,
       poorSamples: 0,
       stableSamples: 0,
       baselineIntervalMs: baseline,
@@ -129,17 +145,23 @@ export function evaluateQualitySample(
     };
   }
 
-  const poorSamples = isPoor ? state.poorSamples + 1 : 0;
+  // A borderline sample, neither poor nor stable, keeps the count.
+  const poorSamples = isPoor ? state.poorSamples + 1 : isStable ? 0 : state.poorSamples;
   const stableSamples = isStable ? state.stableSamples + 1 : 0;
 
-  if (poorSamples >= POOR_SAMPLE_COUNT && state.level < maxLevel) {
+  if ((isVeryPoor || poorSamples >= POOR_SAMPLE_COUNT) && state.level < maxLevel) {
+    const steps = isVeryPoor && state.level === 0 ? 2 : 1;
     return {
       ...state,
       level: maxLevel,
       poorSamples: 0,
       stableSamples: 0,
       baselineIntervalMs: baseline,
-      probe: { fromLevel: state.level, frameTimeP95Ms: frameTimeP95 },
+      probe: {
+        fromLevel: state.level,
+        toLevel: Math.min(state.level + steps, maxLevel),
+        frameTimeP95Ms: frameTimeP95,
+      },
     };
   }
 

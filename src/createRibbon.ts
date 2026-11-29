@@ -64,6 +64,13 @@ function validateQuality(value: unknown): RibbonQuality {
 
 const typeName = (value: unknown): string => (value === null ? "null" : typeof value);
 
+/**
+ * The ribbon that autoInit() started on an element, whose `data-senja-ready`
+ * it set. Destroying that ribbon removes the attribute, so a later autoInit()
+ * sets the element up again. An attribute that the page set stays.
+ */
+export const autoInitRibbons = new WeakMap<HTMLElement, RibbonInstance>();
+
 /** A preset name, or a short code applied on the base of its format. */
 function resolveBase(preset: unknown): Readonly<RibbonSettings> {
   if (typeof preset !== "string") {
@@ -128,11 +135,16 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   let contextLost = false; // set from the surface once it is acquired
   /** The image on the canvas is out of date: settings, size or renderer changed. */
   let dirty = true;
+  /** The CSS fallback shows until the first image: the context was lost before the ribbon could draw. */
+  let standIn = false;
+  /** The block's size, in CSS pixels, at the last ResizeObserver report. */
+  let observedWidth = -1;
+  let observedHeight = -1;
 
   // Without the observers the block counts as visible, and a block without a
   // size is measured again at every frame until it has one.
   let intersectionObserver: IntersectionObserver | null = null;
-  let resizeObserver: ResizeObserver | null = null;
+  let resizeObservers: ResizeObserver[] = [];
 
   let handle: number | null = null;
   let time = 0;
@@ -184,6 +196,11 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     target.style.backgroundImage = backgroundImage;
   }
 
+  function restoreBackground(): void {
+    target.style.backgroundColor = original.backgroundColor;
+    target.style.backgroundImage = original.backgroundImage;
+  }
+
   function restoreLayout(): void {
     target.style.isolation = original.isolation;
     target.style.position = original.position;
@@ -226,7 +243,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     !destroyed && rendersWithWebGL() && visible && !document.hidden && !contextLost;
   const animating = (): boolean => canRun() && playing && !reduced() && !still();
   /** A frame that could not draw is retried at the next one, unless a ResizeObserver will say when. */
-  const retriesEachFrame = (): boolean => rendersWithWebGL() && resizeObserver === null;
+  const retriesEachFrame = (): boolean => rendersWithWebGL() && resizeObservers.length === 0;
 
   /** Frees the render targets, the GPU memory of a ribbon nobody sees. The next draw builds them again. */
   function releaseTargets(): void {
@@ -250,6 +267,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       window.devicePixelRatio,
       quality.resolution,
       surface.maxSide,
+      quality.maxOutputRatio,
     );
     if (!size) return false;
 
@@ -273,6 +291,11 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     if (blockCanvas.width !== output.width) blockCanvas.width = output.width;
     if (blockCanvas.height !== output.height) blockCanvas.height = output.height;
     present(surface, output, blockContext);
+    // A context lost before its event copied nothing: the fallback stays until a real image.
+    if (standIn && !surface.gl.isContextLost()) {
+      standIn = false;
+      restoreBackground();
+    }
     dirty = false;
     return true;
   }
@@ -375,8 +398,13 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
         releaseSurface();
         throw error;
       }
-      releaseSurface();
-      surface = null;
+      // The context went during the build, which then failed: like a ribbon
+      // created during a loss, this one waits for "restored" and builds then.
+      contextLost = surface.gl.isContextLost();
+      if (!contextLost) {
+        releaseSurface();
+        surface = null;
+      }
     }
   }
   if (surface) {
@@ -414,13 +442,19 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       if (event === "lost") {
         contextLost = true;
         renderer = null;
-        cancel();
-        resetQualitySamples();
+        // Stops the loop and the frame clock: after the restore, the first
+        // frame neither jumps the animation nor keeps the old frame rate.
+        sync();
         return;
       }
       contextLost = false;
       invalidate();
     });
+    // Until the context comes back, the block shows the CSS fallback rather than nothing.
+    if (contextLost) {
+      standIn = true;
+      applyFallback();
+    }
   } else {
     applyFallback();
   }
@@ -428,6 +462,16 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   // Visibility and size.
   const onVisibilityChange = (): void => sync();
   const onResize = (): void => invalidate();
+  // Both boxes report a plain resize: only the first report of a new size
+  // redraws, or a paused block would draw it twice.
+  const onBoxResize = (): void => {
+    const width = target.clientWidth;
+    const height = target.clientHeight;
+    if (width === observedWidth && height === observedHeight) return;
+    observedWidth = width;
+    observedHeight = height;
+    invalidate();
+  };
   const onMotionChange = (): void => invalidate();
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("resize", onResize);
@@ -444,16 +488,21 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       intersectionObserver.observe(target);
     }
     if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(onResize);
-      // The canvas fills the padding box. The border box changes with it,
-      // padding included; the default content box can miss a padding change.
-      resizeObserver.observe(target, { box: "border-box" });
+      // The canvas fills the padding box, which neither box follows alone: a
+      // padding change moves only the border box of a content-box block, a
+      // border width or a scrollbar only the content box of a border-box
+      // block. An observer watches one box of an element, so one per box.
+      resizeObservers = (["border-box", "content-box"] as const).map((box) => {
+        const observer = new ResizeObserver(onBoxResize);
+        observer.observe(target, { box });
+        return observer;
+      });
     }
   }
 
   sync();
 
-  return {
+  const instance: RibbonInstance = {
     target,
 
     update(updates: RibbonUpdateOptions): void {
@@ -469,8 +518,9 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
         qualityMode = updates.quality;
         adaptive = { ...adaptive, level: current };
       }
+      // The CSS fallback follows the settings, also while it stands in.
+      if (standIn || !rendersWithWebGL()) applyFallback();
       if (rendersWithWebGL()) invalidate();
-      else applyFallback();
     },
 
     play(): void {
@@ -492,11 +542,14 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       window.removeEventListener("resize", onResize);
       reducedMotion?.removeEventListener?.("change", onMotionChange);
       intersectionObserver?.disconnect();
-      resizeObserver?.disconnect();
+      for (const observer of resizeObservers) observer.disconnect();
       dropSurface();
       restoreLayout();
-      target.style.backgroundColor = original.backgroundColor;
-      target.style.backgroundImage = original.backgroundImage;
+      restoreBackground();
+      if (autoInitRibbons.get(target) === instance) {
+        autoInitRibbons.delete(target);
+        delete target.dataset.senjaReady;
+      }
     },
 
     // Frozen: changing it would bypass the validation of update().
@@ -508,4 +561,5 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       renderer: rendersWithWebGL() ? "webgl2" : "css",
     }),
   };
+  return instance;
 }

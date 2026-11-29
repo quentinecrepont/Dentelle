@@ -276,7 +276,7 @@ ribbon.destroy();
 | `target`             | The block the ribbon lives in.                                                                                                                                    |
 | `update(options)`    | Changes settings. The others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too. |
 | `play()` / `pause()` | Resumes or stops the animation. A paused ribbon keeps its last image.                                                                                             |
-| `destroy()`          | Removes the canvas and puts the target's styles back.                                                                                                             |
+| `destroy()`          | Removes the canvas and puts the target's styles back. After `destroy()`, `autoInit()` can set the element up again.                                               |
 | `getSettings()`      | The settings in use, as a frozen object. Change them with `update()`.                                                                                             |
 | `getMetrics()`       | `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.                                                                                           |
 
@@ -321,7 +321,7 @@ A code keeps its meaning across releases. `s1.` codes are always read against Bl
 
 ## Performance
 
-With `quality: "auto"`, the default, Senja measures its frames one second at a time. When they run late, it steps down a level. When they stay smooth, it steps back up.
+With `quality: "auto"`, the default, Senja measures its frames one second at a time. When they run late, it steps down a level. When one second runs very late, it doesn't wait for a second one, and from level 0 it goes straight to level 2. When they stay smooth, it steps back up.
 
 Sometimes the slowdown doesn't come from Senja: a busy page, or a phone in battery saving mode. Before stepping down, Senja checks that a lower level actually helps. If it doesn't, it keeps the current quality.
 
@@ -329,12 +329,12 @@ When a level runs late again right after Senja stepped back up to it, Senja wait
 
 Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 
-| Level | Internal resolution | Lens, halo and blur | Lens samples | Segments per thread |
-| ----- | ------------------- | ------------------- | ------------ | ------------------- |
-| 0     | up to 1.5x          | full resolution     | 80           | 720                 |
-| 1     | up to 1.25x         | full resolution     | 64           | 600                 |
-| 2     | 1x                  | half resolution     | 48           | 480                 |
-| 3     | 0.85x               | half resolution     | 32           | 360                 |
+| Level | Output              | Internal resolution | Lens, halo and blur | Lens samples | Segments per thread |
+| ----- | ------------------- | ------------------- | ------------------- | ------------ | ------------------- |
+| 0     | screen              | up to 1.5x          | full resolution     | 80           | 720                 |
+| 1     | screen              | up to 1.25x         | full resolution     | 64           | 600                 |
+| 2     | screen              | 1x                  | half resolution     | 48           | 480                 |
+| 3     | screen, at most 2x  | 0.85x               | half resolution     | 32           | 360                 |
 
 The resolution never goes above the screen's own. `"high"` stays on level 0, `"medium"` on level 2 and `"low"` on level 3. `getMetrics().qualityLevel` tells you the level in use.
 

@@ -31,7 +31,7 @@ test("round-trips every preset", () => {
   for (const p of Object.values(ribbonPresets)) {
     const code = encodeSettings(p);
     assert.ok(isShortCode(code));
-    assert.deepEqual(resolveSettings(decodeSettings(code), DEFAULT_SETTINGS), p);
+    assert.deepEqual(resolveSettings(decodeSettings(code), S1_BASE), p);
   }
 });
 

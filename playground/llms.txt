@@ -62,7 +62,7 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 
 - `target`: HTMLElement, default `document.body`. The block that receives the ribbon.
 - `preset`: a preset name or a short code, default `"blue-hour"`. Starting settings.
-- `quality`: `"auto"`, `"high"`, `"medium"` or `"low"`, default `"auto"`. With `"auto"`, Senja watches its frame times, lowers its internal resolution and detail when frames run late and goes back up when the device catches up. It never changes your settings.
+- `quality`: `"auto"`, `"high"`, `"medium"` or `"low"`, default `"auto"`. With `"auto"`, Senja watches its frame times, lowers its internal resolution and detail when frames run late and goes back up when the device catches up. The lowest level also caps the output at 2x. It never changes your settings.
 - `respectReducedMotion`: boolean, default `true`. Shows a still image when the visitor asks for less motion, and starts moving again if they turn the preference off while the page is open. Set `false` to ignore the preference.
 
 ### Shape
@@ -135,7 +135,7 @@ ribbon.destroy();
 - `target`: the block the ribbon lives in.
 - `update(options)`: changes settings, the others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too.
 - `play()` and `pause()`: resume or stop the animation. A paused ribbon keeps its last image.
-- `destroy()`: removes the canvas and puts the target's styles back.
+- `destroy()`: removes the canvas and puts the target's styles back. After `destroy()`, `autoInit()` can set the element up again.
 - `getSettings()`: the settings in use, as a frozen object.
 - `getMetrics()`: `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.
 

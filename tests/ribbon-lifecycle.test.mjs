@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import * as senja from "../dist/index.js";
+import { S1_BASE } from "../.test-dist/shortCode.js";
 import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
 
 const { encodeSettings, ribbonPresets } = senja;
@@ -228,12 +229,14 @@ test("a ribbon created during a context loss recovers with the others", () => {
   assert.equal(ribbon.getMetrics().renderer, "webgl2");
   browser.advance(200);
   assert.equal(copies(late), 0);
+  assert.notEqual(late.style.backgroundImage, "", "the CSS fallback stands in until the first image");
   gl.lost = false;
   browser.canvases[0].dispatch("webglcontextrestored");
   browser.advance(300);
   assert.ok(copies(late) > 0);
   assert.ok(copies(first) > 0);
   assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  assert.equal(late.style.backgroundImage, "");
 });
 
 test("ribbons fall back to CSS when a restore cannot rebuild the programs", () => {
@@ -463,7 +466,7 @@ test("rejects a preset that is not a string", () => {
 test("a short code is read against the frozen s1 base", () => {
   const browser = installFakeBrowser();
   const ribbon = createRibbon({ target: browser.createTarget(), preset: "s1.eyJ0aHJlYWRzIjo5MH0" });
-  assert.deepEqual(ribbon.getSettings(), { ...ribbonPresets["blue-hour"], threads: 90 });
+  assert.deepEqual(ribbon.getSettings(), { ...S1_BASE, threads: 90 });
 });
 
 test("getSettings cannot be used to change the settings", () => {
@@ -528,6 +531,21 @@ test("typical blocks render at their full size, up to a 4K hero", () => {
     assert.deepEqual([block.width, block.height], [width * ratio, height * ratio]);
     assert.equal(largest, internal[0] * internal[1]);
     assert.deepEqual(copy.slice(1, 5), [0, gl.drawingBufferHeight - height * ratio, width * ratio, height * ratio]);
+    for (const ribbon of created.splice(0)) ribbon.destroy();
+  }
+});
+
+test("the lowest level draws a 3x screen at 2x", () => {
+  for (const [quality, ratio] of [["low", 2], ["medium", 3]]) {
+    const browser = installFakeBrowser();
+    browser.window.devicePixelRatio = 3;
+    const target = browser.createTarget();
+    target.clientWidth = 440;
+    target.clientHeight = 1600;
+    createRibbon({ target, quality });
+    browser.advance(20);
+    const block = ribbonCanvasOf(target);
+    assert.deepEqual([block.width, block.height], [440 * ratio, 1600 * ratio], quality);
     for (const ribbon of created.splice(0)) ribbon.destroy();
   }
 });
@@ -691,6 +709,140 @@ test("a padding change redraws the block", () => {
   observer.resizeBorderBox();
   assert.equal(copies(target), before + 1);
   assert.equal(ribbonCanvasOf(target).width, 840);
+});
+
+test("a border change on a border-box block redraws the block", () => {
+  const browser = installFakeBrowser();
+  const observer = browser.useResizeObserver();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  ribbon.pause();
+  const before = copies(target);
+  // A wider border on a border-box block: the border box keeps its size, the
+  // padding box (the canvas) and the content box shrink.
+  target.clientWidth -= 40;
+  observer.resizeContentBox();
+  assert.equal(copies(target), before + 1);
+  assert.equal(ribbonCanvasOf(target).width, 760);
+});
+
+test("a resize that both boxes report redraws a paused block once", () => {
+  const browser = installFakeBrowser();
+  const observer = browser.useResizeObserver();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  ribbon.pause();
+  const before = copies(target);
+  target.clientWidth += 40;
+  target.clientHeight += 40;
+  observer.resize();
+  assert.equal(copies(target), before + 1);
+  assert.deepEqual([ribbonCanvasOf(target).width, ribbonCanvasOf(target).height], [840, 640]);
+});
+
+test("a block that collapses and comes back to its size starts again", () => {
+  const browser = installFakeBrowser();
+  const observer = browser.useResizeObserver();
+  const target = browser.createTarget();
+  createRibbon({ target });
+  browser.advance(100);
+  target.clientHeight = 0;
+  observer.resize();
+  browser.advance(100);
+  assert.equal(browser.pendingFrames(), 0, "precondition: it waits for its ResizeObserver");
+  target.clientHeight = 600;
+  observer.resize();
+  const before = copies(target);
+  browser.advance(100);
+  assert.ok(copies(target) > before);
+});
+
+/** Records every value of the time uniform, on the contexts created from now on. */
+function recordTime() {
+  const times = [];
+  const create = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "canvas") {
+      element.gl.getUniformLocation = (program, name) => ({ name });
+      element.gl.uniform1f = (location, value) => {
+        if (location?.name === "uTime") times.push(value);
+      };
+    }
+    return element;
+  };
+  return times;
+}
+
+test("after a context restore the animation goes on without a jump, and the frame rate starts again", () => {
+  const browser = installFakeBrowser();
+  const times = recordTime();
+  const ribbon = createRibbon({ target: browser.createTarget() });
+  browser.advance(2000);
+  assert.ok(ribbon.getMetrics().fps > 50, "precondition: the ribbon runs");
+  const [canvas] = browser.canvases;
+  canvas.dispatch("webglcontextlost");
+  assert.equal(ribbon.getMetrics().fps, 0, "nothing is drawn while the context is lost");
+  browser.advance(5000);
+  canvas.dispatch("webglcontextrestored");
+  const last = times.at(-1);
+  browser.advance(1000 / 60);
+  const step = times.at(-1) - last;
+  assert.ok(step <= 1 / 60 + 1e-9, `the first frame moved the animation by ${step} s`);
+  browser.advance(500);
+  assert.equal(ribbon.getMetrics().fps, 0, "no frame rate before a full second of frames");
+  browser.advance(1000);
+  const { fps } = ribbon.getMetrics();
+  assert.ok(fps > 50 && fps < 70, `fps ${fps}`);
+});
+
+/** The textures that one ribbon holds once it draws, on a page where nothing goes wrong. */
+function texturesOfOneRibbon() {
+  const browser = installFakeBrowser();
+  const ribbon = senja.createRibbon({ target: browser.createTarget() });
+  browser.advance(100);
+  const textures = browser.canvases[0].gl.liveTextures;
+  ribbon.destroy();
+  return textures;
+}
+
+test("a context lost during the first build shows the CSS fallback, then builds once on restore", () => {
+  const textures = texturesOfOneRibbon();
+  const browser = installFakeBrowser();
+  const create = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "canvas" && browser.canvases.length === 1) {
+      // The programs build, then the context goes as the ribbon creates its first texture.
+      const { gl } = element;
+      gl.createTexture = () => {
+        gl.lost = true;
+        delete gl.createTexture;
+        return null;
+      };
+    }
+    return element;
+  };
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  const [canvas] = browser.canvases;
+  assert.equal(canvas.gl.lost, true, "precondition: the context went during the build");
+  const waiting = target.style.backgroundImage;
+  assert.notEqual(waiting, "", "the CSS fallback shows while the ribbon waits");
+  ribbon.update({ preset: "afterglow" });
+  assert.notEqual(target.style.backgroundImage, waiting, "the fallback follows the settings");
+  browser.advance(200);
+
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  browser.advance(200);
+  assert.equal(ribbon.getMetrics().renderer, "webgl2");
+  assert.equal(target.children.length, 1, "one canvas in the block");
+  assert.ok(copies(target) > 0);
+  assert.equal(canvas.gl.liveTextures, textures, "one renderer");
+  assert.equal(target.style.backgroundImage, "", "the ribbon replaces the fallback");
+  assert.equal(target.style.backgroundColor, "");
 });
 
 test("a context lost again right after a restore does not send the ribbon to CSS", () => {

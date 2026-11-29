@@ -7,10 +7,10 @@ const { createPrograms, RibbonRenderer, QUALITY_LEVELS, ribbonPresets, renderSiz
 const blueHour = ribbonPresets["blue-hour"];
 
 /** Renders one frame of an 800 × 450 block on a fake WebGL2 context. */
-function renderOnce(settings, devicePixelRatio = 1) {
+function renderOnce(settings, devicePixelRatio = 1, hdr = true) {
   installFakeBrowser();
   const gl = document.createElement("canvas").getContext("webgl2");
-  const renderer = new RibbonRenderer(gl, createPrograms(gl), true);
+  const renderer = new RibbonRenderer(gl, createPrograms(gl), hdr);
   const quality = QUALITY_LEVELS[0];
   renderer.render({
     settings,
@@ -61,4 +61,20 @@ test("the grain draws with an integer hash, not a sine hash", () => {
 
 test("draws the output at the device-pixel size", () => {
   assert.deepEqual(renderOnce(blueHour, 2).gl.viewports.at(-1), [0, 0, 1600, 900]);
+});
+
+test("without float render targets, the targets are sRGB 8 bit, which keeps darks smooth", () => {
+  const { gl } = renderOnce(blueHour, 1, false);
+  assert.ok(gl.formats.length > 0);
+  for (const f of gl.formats) {
+    assert.deepEqual(f, { internalFormat: gl.SRGB8_ALPHA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE });
+  }
+});
+
+test("with float render targets, the targets stay RGBA16F", () => {
+  const { gl } = renderOnce(blueHour, 1, true);
+  assert.ok(gl.formats.length > 0);
+  for (const f of gl.formats) {
+    assert.deepEqual(f, { internalFormat: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT });
+  }
 });

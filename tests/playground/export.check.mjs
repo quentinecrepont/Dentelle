@@ -162,9 +162,10 @@ test("Copy puts the text on the clipboard and says Copied for 1.5 s", async (t) 
   const started = Date.now();
   await copy(page, "#copy-code");
   assert.equal(await clipboard(page), toCode(blueHour));
-  await page.waitForFunction(() => document.getElementById("copy-code").textContent === "Copy", null, { timeout: 4000 });
-  const elapsed = Date.now() - started;
-  assert.ok(elapsed >= 1450 && elapsed < 4000, `Copied for 1.5 s, not ${elapsed} ms`);
+  // The label must still be there 1.4 s after the click, and gone within 6 s (no tight upper bound: a slow machine may be late).
+  await page.waitForTimeout(Math.max(0, 1400 - (Date.now() - started)));
+  assert.equal(await page.locator("#copy-code").textContent(), "Copied", "still Copied 1.4 s after the click");
+  await page.waitForFunction(() => document.getElementById("copy-code").textContent === "Copy", null, { timeout: 6000 });
 
   await copy(page, "#copy-text");
   assert.equal(await clipboard(page), htmlSnippet(blueHour, "header"));

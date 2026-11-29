@@ -7,7 +7,7 @@ export interface PixelSize {
 
 /** The two sizes of one frame of a block. */
 export interface RenderSize {
-  /** The block's canvas, at the screen's pixel ratio: what the output pass draws. */
+  /** The block's canvas, at the screen's pixel ratio or the level's cap: what the output pass draws. */
   readonly output: PixelSize;
   /** The render targets of the threads, lens and halo: the quality level's resolution. */
   readonly internal: PixelSize;
@@ -41,10 +41,11 @@ function fit(width: number, height: number, ratio: number, maxSide: number, maxA
 
 /**
  * The device-pixel sizes of a `width` × `height` CSS-pixel block. The output
- * follows the screen's pixel ratio, the internal render the quality level's
- * `resolution`, never above the output's. Each side stays within `maxSide`,
- * the GPU's limit, and each area within its budget: a block too large for
- * them renders softer instead of failing. Null when the block has no area.
+ * follows the screen's pixel ratio, at most the quality level's
+ * `maxOutputRatio`, the internal render the level's `resolution`, never above
+ * the output's. Each side stays within `maxSide`, the GPU's limit, and each
+ * area within its budget: a block too large for them renders softer instead
+ * of failing. Null when the block has no area.
  */
 export function renderSize(
   width: number,
@@ -52,8 +53,9 @@ export function renderSize(
   devicePixelRatio: number,
   resolution: number,
   maxSide: number,
+  maxOutputRatio: number = MAX_PIXEL_RATIO,
 ): RenderSize | null {
-  const screen = Math.min(MAX_PIXEL_RATIO, devicePixelRatio || 1);
+  const screen = Math.min(MAX_PIXEL_RATIO, maxOutputRatio, devicePixelRatio || 1);
   if (Math.round(width * screen) < 1 || Math.round(height * screen) < 1) return null;
   const output = fit(width, height, screen, maxSide, MAX_OUTPUT_AREA);
   const internal = fit(width, height, Math.min(resolution, output.scale), maxSide, MAX_RENDER_AREA);

@@ -53,6 +53,25 @@ test("a long page stays within the pixel budgets", () => {
   assert.equal(internal.height, Math.floor(8000 * internal.scale));
 });
 
+test("a capped output draws a 3x screen at 2x", () => {
+  const capped = renderSize(440, 1600, 3, 0.85, GPU_LIMIT, 2);
+  assert.deepEqual(capped.output, { width: 880, height: 3200, scale: 2 });
+  assert.deepEqual(capped.internal, { width: 374, height: 1360, scale: 0.85 });
+  assert.equal(renderSize(440, 1600, 3, 0.85, GPU_LIMIT).output.scale, 3);
+  // A screen at or under the cap keeps its own ratio.
+  assert.equal(renderSize(440, 1600, 1.5, 0.85, GPU_LIMIT, 2).output.scale, 1.5);
+});
+
+test("the internal render never goes above a capped output", () => {
+  for (const resolution of RESOLUTIONS) {
+    for (const cap of [1, 1.25, 2]) {
+      const { output, internal } = renderSize(440, 1600, 3, resolution, GPU_LIMIT, cap);
+      assert.equal(output.scale, cap, `cap ${cap}`);
+      assert.equal(internal.scale, Math.min(resolution, cap), `resolution ${resolution}, cap ${cap}`);
+    }
+  }
+});
+
 test("a block without area has nothing to render", () => {
   assert.equal(renderSize(800, 0, 1, 1.5, GPU_LIMIT), null);
   assert.equal(renderSize(0.2, 450, 1, 1.5, GPU_LIMIT), null);

@@ -20,6 +20,8 @@ const shared = { webgl2Available: true, webglContexts: 0, glLimits: DEFAULT_GL_L
 
 /** Distinct values for the parameters that getParameter() answers. */
 const GL_PARAMETERS = { MAX_TEXTURE_SIZE: 0x0d33, MAX_VIEWPORT_DIMS: 0x0d3a, MAX_RENDERBUFFER_SIZE: 0x84e8 };
+/** Texture formats the renderer allocates, so tests can tell them apart. */
+const GL_FORMATS = { RGBA: 0x1908, RGBA8: 0x8058, SRGB8_ALPHA8: 0x8c43, RGBA16F: 0x881a, UNSIGNED_BYTE: 0x1401, HALF_FLOAT: 0x140b };
 
 class FakeEventTarget {
   #listeners = new Map();
@@ -103,6 +105,8 @@ function createFakeWebGl(canvas) {
     uploads: [],
     /** [width, height] of every texture allocation (texImage2D). */
     allocations: [],
+    /** The { internalFormat, format, type } of every texImage2D call. */
+    formats: [],
     /** Textures created and not deleted yet. */
     liveTextures: 0,
     /** Every viewport set, as [x, y, width, height]. */
@@ -110,6 +114,7 @@ function createFakeWebGl(canvas) {
   };
   const methods = {
     ...GL_PARAMETERS,
+    ...GL_FORMATS,
     getParameter: (name) => {
       if (name === GL_PARAMETERS.MAX_TEXTURE_SIZE) return limits.maxTextureSize;
       if (name === GL_PARAMETERS.MAX_VIEWPORT_DIMS) return Int32Array.from(limits.maxViewportDims);
@@ -142,6 +147,7 @@ function createFakeWebGl(canvas) {
     texImage2D: (...args) => {
       state.uploads.push(args.at(-1));
       state.allocations.push([args[3], args[4]]);
+      state.formats.push({ internalFormat: args[2], format: args[6], type: args[7] });
     },
   };
 
@@ -275,22 +281,28 @@ export function installFakeBrowser() {
      * observer. `resizeBorderBox()` reports a change of the border box only,
      * as a padding change makes on a content-box element: like a browser, it
      * reaches only the observers watching { box: "border-box" }.
+     * `resizeContentBox()` reports a change of the content box only, as a
+     * border width change makes on a border-box element: it reaches only the
+     * observers watching the default content box.
      */
     useResizeObserver() {
-      /** Callback → the box it watches. */
+      /** Observer → its callback and the box it watches. */
       const observations = new Map();
       globalThis.ResizeObserver = class {
         #callback;
         constructor(callback) { this.#callback = callback; }
-        observe(element, options) { observations.set(this.#callback, options?.box ?? "content-box"); }
-        disconnect() { observations.delete(this.#callback); }
+        observe(element, options) {
+          observations.set(this, { callback: this.#callback, box: options?.box ?? "content-box" });
+        }
+        disconnect() { observations.delete(this); }
       };
       const notify = (watches) => {
-        for (const [callback, box] of [...observations]) if (watches(box)) callback([]);
+        for (const { callback, box } of [...observations.values()]) if (watches(box)) callback([]);
       };
       return {
         resize: () => notify(() => true),
         resizeBorderBox: () => notify((box) => box === "border-box"),
+        resizeContentBox: () => notify((box) => box === "content-box"),
       };
     },
     /** Installs an IntersectionObserver. `show(visible)` moves every observed block on or off screen. */

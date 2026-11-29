@@ -362,7 +362,9 @@ export class RibbonRenderer {
     target.height = height;
     gl.bindTexture(gl.TEXTURE_2D, target.texture);
     if (this.#hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    // SRGB8_ALPHA8 is color-renderable, filterable and mipmappable in WebGL2 core. It keeps
+    // dark values at sRGB precision, while shaders still read and write linear light.
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     if (target.mips) gl.generateMipmap(gl.TEXTURE_2D);
     if (target.framebuffer) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
