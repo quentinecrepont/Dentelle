@@ -1,5 +1,5 @@
 import { hexToOklch, hexToRgb, srgbToLinear } from "./color.js";
-import { focusDepth } from "./projection.js";
+import { focusDepth, focusZone } from "./projection.js";
 import type { QualityLevel } from "./quality.js";
 import type { RenderSize } from "./renderSize.js";
 import { BOKEH, DOF, GAUSS } from "./shaders/lens.js";
@@ -216,6 +216,8 @@ export class RibbonRenderer {
     gl.uniform1f(u("uTurb"), s.turbulence);
     gl.uniform1f(u("uTurbSize"), s.turbulenceSize);
     gl.uniform1f(u("uCurve"), s.curvature);
+    gl.uniform1f(u("uLength"), s.ribbonLength);
+    gl.uniform1f(u("uEndFade"), s.endFade);
     gl.uniform1f(u("uHeight"), s.height);
     gl.uniform1f(u("uDistance"), s.distance);
     gl.uniform1f(u("uAperture"), s.aperture);
@@ -226,6 +228,7 @@ export class RibbonRenderer {
     gl.uniform1f(u("uTurn"), radians(s.turn));
     gl.uniform1f(u("uRoll"), radians(s.roll));
     gl.uniform1f(u("uFocusDepth"), focusDepth(s, w / h));
+    gl.uniform1f(u("uFocusZone"), focusZone(s, w / h));
     gl.uniform1f(u("uMaxCoc"), maxCoc);
     gl.uniform3f(u("uLevels"), levels[0], levels[1], levels[2]);
     gl.uniform1i(u("uMode"), MOTION_INDEX[s.motion]);

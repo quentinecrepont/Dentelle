@@ -8,7 +8,7 @@ import { QUALITY_LEVELS, fixedLevel } from "./quality.js";
 import { RendererError, RibbonRenderer } from "./renderer.js";
 import { renderSize } from "./renderSize.js";
 import { clamp, DEFAULT_SETTINGS, resolvePreset, resolveSettings } from "./settings.js";
-import { decodeSettings, isShortCode, S1_BASE } from "./shortCode.js";
+import { decodeSettings, isShortCode, S1_SETTINGS } from "./shortCode.js";
 import {
   acquireSurface,
   fitSurface,
@@ -77,7 +77,7 @@ function resolveBase(preset: unknown): Readonly<RibbonSettings> {
     throw new TypeError(`senja: "preset" must be a preset name or a short code (got ${typeName(preset)})`);
   }
   return isShortCode(preset)
-    ? resolveSettings(decodeSettings(preset), S1_BASE)
+    ? resolveSettings(decodeSettings(preset), S1_SETTINGS)
     : resolvePreset(preset);
 }
 

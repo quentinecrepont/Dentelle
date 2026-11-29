@@ -59,6 +59,31 @@ test("the grain draws with an integer hash, not a sine hash", () => {
   assert.doesNotMatch(output[0], /fract\(sin\(/);
 });
 
+test("passes the length, the end fade and the sharp zone to the threads", () => {
+  const today = renderOnce(blueHour).gl.uniforms;
+  assert.equal(today.uLength, 3);
+  assert.equal(today.uEndFade, 0.24);
+  assert.equal(today.uFocusZone, 0);
+  const shorter = renderOnce({ ...blueHour, ribbonLength: 0.6, endFade: 0, focusRange: 1 }).gl.uniforms;
+  assert.equal(shorter.uLength, 0.6);
+  assert.equal(shorter.uEndFade, 0);
+  assert.ok(Number.isFinite(shorter.uFocusZone) && shorter.uFocusZone > 0);
+});
+
+test("the thread shader reads the length, the end fade and the sharp zone", () => {
+  // A uniform the shader does not declare would be set on nothing, silently.
+  installFakeBrowser();
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const sources = [];
+  gl.shaderSource = (shader, source) => sources.push(source);
+  createPrograms(gl);
+  const threads = sources.filter((source) => source.includes("ribbonPoint"));
+  assert.equal(threads.length, 1);
+  for (const name of ["uLength", "uEndFade", "uFocusZone"]) {
+    assert.match(threads[0], new RegExp(`uniform float [^;]*\\b${name}\\b`));
+  }
+});
+
 test("draws the output at the device-pixel size", () => {
   assert.deepEqual(renderOnce(blueHour, 2).gl.viewports.at(-1), [0, 0, 1600, 900]);
 });

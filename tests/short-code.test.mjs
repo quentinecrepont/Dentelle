@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ribbonPresets } from "../.test-dist/presets.js";
 import { DEFAULT_SETTINGS, resolveSettings } from "../.test-dist/settings.js";
-import { decodeSettings, encodeSettings, isShortCode, S1_BASE } from "../.test-dist/shortCode.js";
+import {
+  decodeSettings,
+  encodeSettings,
+  isShortCode,
+  S1_ADDED,
+  S1_BASE,
+  S1_SETTINGS,
+} from "../.test-dist/shortCode.js";
 
 test("s1 codes keep their meaning: the base they are read against never changes", () => {
   // Blue Hour's values when the s1 format shipped. A later tune of Blue Hour
@@ -27,12 +34,36 @@ test("the README's code is 90 threads on the s1 base", () => {
   assert.equal(encodeSettings(S1_BASE), "s1.e30");
 });
 
+test("options added after s1 have frozen defaults, which keep the look of 0.1", () => {
+  assert.deepEqual(S1_ADDED, { ribbonLength: 3, endFade: 0.24, focusRange: 0 });
+  assert.ok(Object.isFrozen(S1_ADDED));
+  assert.deepEqual(S1_SETTINGS, { ...S1_BASE, ...S1_ADDED });
+  assert.ok(Object.isFrozen(S1_SETTINGS));
+});
+
+test("a code made by 0.1 reads the added options at their defaults", () => {
+  const code = "s1.eyJ0aHJlYWRzIjo5MH0";
+  assert.deepEqual(decodeSettings(code), { threads: 90 });
+  assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), { ...S1_SETTINGS, threads: 90 });
+});
+
+test("an option at its default never lands in a code", () => {
+  assert.equal(encodeSettings(ribbonPresets["blue-hour"]), "s1.e30");
+  assert.deepEqual(decodeSettings(encodeSettings({ ...ribbonPresets["blue-hour"], ribbonLength: 1.2 })), { ribbonLength: 1.2 });
+  assert.deepEqual(
+    decodeSettings(encodeSettings({ ...ribbonPresets["blue-hour"], endFade: 0, focusRange: 1 })),
+    { endFade: 0, focusRange: 1 },
+  );
+});
+
 test("round-trips every preset", () => {
   for (const p of Object.values(ribbonPresets)) {
     const code = encodeSettings(p);
     assert.ok(isShortCode(code));
-    assert.deepEqual(resolveSettings(decodeSettings(code), S1_BASE), p);
+    assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), p);
   }
+  const shorter = { ...ribbonPresets.afterglow, ribbonLength: 0.6, endFade: 1, focusRange: 0.5 };
+  assert.deepEqual(resolveSettings(decodeSettings(encodeSettings(shorter)), S1_SETTINGS), shorter);
 });
 
 test("encodes the defaults as an empty diff", () => {

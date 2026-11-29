@@ -17,6 +17,8 @@ export interface RibbonSettings {
   turbulence: number;
   turbulenceSize: number;
   curvature: number;
+  ribbonLength: number;
+  endFade: number;
   speed: number;
   motion: RibbonMotion;
   noiseType: RibbonNoiseType;
@@ -27,6 +29,7 @@ export interface RibbonSettings {
   height: number;
   aperture: number;
   focus: number;
+  focusRange: number;
   blades: number;
   bladeRotation: number;
   palette: RibbonPalette;

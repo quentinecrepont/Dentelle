@@ -1,4 +1,4 @@
-import { FOCAL, HALF_LENGTH, REF_ASPECT, TAN_HALF_MAX_HFOV } from "../projection.js";
+import { FOCAL, FULL_LENGTH, REF_ASPECT, TAN_HALF_MAX_HFOV } from "../projection.js";
 import { NOISE } from "./noise.js";
 
 /** A number as a GLSL float literal: GLSL ES never converts an int to a float. */
@@ -15,12 +15,14 @@ precision highp float;
 ${NOISE}
 uniform vec2 uRes;
 uniform float uTime, uSpeed, uAmp, uNoiseSize, uWidth, uTwist, uTurb, uTurbSize, uCurve, uHeight;
-uniform float uTilt, uTurn, uRoll, uDistance, uAperture, uFocusDepth, uMaxCoc, uLineWidth;
+uniform float uLength; // in block widths at distance 1
+uniform float uEndFade; // the share of each half that fades out
+uniform float uTilt, uTurn, uRoll, uDistance, uAperture, uFocusDepth, uFocusZone, uMaxCoc, uLineWidth;
 uniform int uMode, uThreads, uSegments;
 out float vDist, vSigma, vEnergy, vAcross, vAlong, vAngle, vCoc;
 
 const float FOCAL = ${float(FOCAL)}; // 1 / tan(20 deg): 40 deg vertical field
-const float HALF_LENGTH = ${float(HALF_LENGTH)}; // in page widths, so turned ribbons still cross the page
+const float FULL_LENGTH = ${float(FULL_LENGTH)}; // the longest ribbon, in block widths
 const float REF_ASPECT = ${float(REF_ASPECT)}; // the 16:9 hero the presets were tuned on
 // Wide blocks (a footer band) would need a fish-eye field: the horizontal
 // field is capped at 75 deg by using a longer focal length instead.
@@ -31,9 +33,12 @@ vec3 ribbonPoint(float u, float across, float thread, out float angle) {
   float flow = (uMode == 0 || uMode == 2) ? t : 0.0;
   float evolve = (uMode == 1 || uMode == 2) ? abs(t) : 0.0;
   float aspect = uRes.x / uRes.y;
-  float x = (u - 0.5) * 2.0 * HALF_LENGTH * aspect;
+  // At distance 1 the block spans x in -aspect to aspect: the ribbon spans
+  // uLength block widths, centered.
+  float x = (u - 0.5) * 2.0 * uLength * aspect;
   // Noise at the scale of the block's height: a wide band shows more waves
   // rather than stretched ones. In a 16:9 block this is the page position.
+  // It follows x, not u: a shorter ribbon is cut, its waves stay in place.
   float pu = x / (2.0 * REF_ASPECT) + 0.5;
   float f = 2.0 / uNoiseSize;
   vec3 p = vec3(x,
@@ -96,16 +101,21 @@ void main() {
   float reach = sigma * 3.0 + 1.0;
   // What comes close to the camera fades out instead of being clipped.
   float fade = smoothstep(0.05, 0.6, min(c0.w, c1.w));
-  // The ends fade out, far outside the frame.
-  fade *= smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.88, u);
+  // The ends fade out over uEndFade of each half, and at least over one
+  // segment of the full-length ribbon, a few pixels: a clean cut would alias.
+  float ramp = max(0.5 * uEndFade, du * FULL_LENGTH / uLength);
+  fade *= smoothstep(0.0, ramp, u) * smoothstep(1.0, 1.0 - ramp, u);
   // A segment under a pixel fades out: at the vanishing point, strokes
-  // would pile up into a blob.
-  float segmentPx = length(c1.xy / c1.w - c0.xy / c0.w) * 0.5 * uRes.y;
+  // would pile up into a blob. It is measured at the full length's scale: a
+  // shorter ribbon has shorter segments, not farther ones.
+  float segmentPx = length(c1.xy / c1.w - c0.xy / c0.w) * 0.5 * uRes.y * (FULL_LENGTH / uLength);
   fade *= smoothstep(0.25, 1.5, segmentPx);
 
-  // Circle of confusion, in pixels: how blurred this point is.
+  // Circle of confusion, in pixels: how blurred this point is. Within
+  // uFocusZone of the focal plane, on either side, it stays sharp.
   float depth = -v0.z;
-  vCoc = min(uAperture * 0.6 * uRes.y * abs(depth - uFocusDepth) / depth, uMaxCoc);
+  float defocus = max(0.0, abs(depth - uFocusDepth) - uFocusZone);
+  vCoc = min(uAperture * 0.6 * uRes.y * defocus / depth, uMaxCoc);
 
   c0.xy += normal * side * reach / (0.5 * uRes) * c0.w;
   gl_Position = c0;
@@ -113,7 +123,8 @@ void main() {
   vSigma = sigma;
   vEnergy = fade;
   vAcross = across;
-  vAlong = (u - 0.5) * HALF_LENGTH + 0.5;
+  // In block widths, like x: the iridescence stays in place on a shorter ribbon.
+  vAlong = (u - 0.5) * uLength + 0.5;
   vAngle = angle;
 }
 `;

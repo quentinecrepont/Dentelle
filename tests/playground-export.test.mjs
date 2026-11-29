@@ -17,7 +17,7 @@ test("htmlSnippet", () => {
   assert.equal(
     htmlSnippet(blueHour, "header"),
     [
-      '<script type="module" src="https://unpkg.com/senja@0.1"></script>',
+      '<script type="module" src="https://unpkg.com/senja@0.2"></script>',
       "",
       '<header data-senja="blue-hour" style="background-color: #121315">',
       "  <!-- Your content -->",

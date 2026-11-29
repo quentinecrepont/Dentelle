@@ -10,13 +10,16 @@ const blueHour = () => startingSettings("blue-hour");
 const b64url = (text) => Buffer.from(text).toString("base64url");
 
 test("keys and ranges", () => {
-  assert.equal(KEYS.length, 34);
+  assert.equal(KEYS.length, 37);
   assert.equal(KEYS[0], "threads");
   assert.equal(KEYS.at(-1), "grainSize");
-  assert.equal(Object.keys(RANGES).length, 27);
+  assert.equal(Object.keys(RANGES).length, 30);
   assert.deepEqual(RANGES.threads, { min: 1, max: 200, integer: true });
   assert.deepEqual(RANGES.blurRadius, { min: 0, max: 150 });
   assert.deepEqual(RANGES.curvature, { min: -1, max: 1 });
+  assert.deepEqual(RANGES.ribbonLength, { min: 0.3, max: 3 });
+  assert.deepEqual(RANGES.endFade, { min: 0, max: 1 });
+  assert.deepEqual(RANGES.focusRange, { min: 0, max: 1 });
   assert.deepEqual(CHOICES.blur, ["none", "gaussian", "bokeh"]);
 });
 
@@ -52,6 +55,14 @@ test("checkSettings clamps, rounds and normalizes", () => {
   assert.equal(checkSettings({ background: " #ABC " }).background, "#aabbcc");
   assert.deepEqual(checkSettings({ colorStops: ["#FFF", "#000000", "#f00"] }).colorStops,
     ["#ffffff", "#000000", "#ff0000"]);
+});
+
+test("checkSettings clamps ribbonLength and fills the new defaults", () => {
+  assert.equal(checkSettings({ ribbonLength: 9 }).ribbonLength, 3);
+  const filled = checkSettings({ twist: 2 });
+  assert.equal(filled.ribbonLength, 3);
+  assert.equal(filled.endFade, 0.24);
+  assert.equal(filled.focusRange, 0);
 });
 
 test("checkSettings refuses bad input", () => {

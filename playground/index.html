@@ -605,6 +605,8 @@
       { key: "turbulence", label: "Turbulence", step: 0.01, hint: "Each thread drifts on its own" },
       { key: "turbulenceSize", label: "Turbulence size", step: 0.05 },
       { key: "curvature", label: "Curvature", step: 0.01, hint: "Positive arches it like a horizon" },
+      { key: "ribbonLength", label: "Length", step: 0.01, hint: "Shorter brings its ends into view" },
+      { key: "endFade", label: "End fade", step: 0.01, hint: "How gradually each end dissolves" },
     ] },
     { id: "mouvement", label: "Motion", icon: "mouvement", items: [
       { key: "motion", label: "Motion type", options: [["Translation", "slide"], ["Evolution", "evolve"], ["Both", "both"]] },
@@ -621,6 +623,7 @@
     { id: "objectif", label: "Lens", icon: "objectif", items: [
       { key: "aperture", label: "Aperture", step: 0.01, hint: "Depth blur. At 0, all is sharp" },
       { key: "focus", label: "Focus", step: 0.01, hint: "−1 nearest, 1 farthest" },
+      { key: "focusRange", label: "Sharp zone", step: 0.01, hint: "How much of the ribbon stays in focus" },
       { key: "blades", label: "Diaphragm blades", step: 1, decimals: 0, hint: "2 is round, 3 to 9 are polygons" },
       { key: "bladeRotation", label: "Blade rotation", step: 1, unit: "°", decimals: 0 },
     ] },
@@ -1181,6 +1184,7 @@
     field("bokehBoost").classList.toggle("muted", values.blur !== "bokeh");
     field("turbulenceSize").classList.toggle("muted", values.turbulence === 0);
     field("focus").classList.toggle("muted", values.aperture === 0);
+    field("focusRange").classList.toggle("muted", values.aperture === 0);
     field("bladeRotation").classList.toggle("muted", values.blades < 3 || (values.aperture === 0 && values.blur !== "bokeh"));
     field("blades").classList.toggle("muted", values.aperture === 0 && values.blur !== "bokeh");
     field("grainSize").classList.toggle("muted", values.grain === 0);

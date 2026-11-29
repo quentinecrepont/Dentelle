@@ -4,6 +4,7 @@ import { ribbonPresets } from "../.test-dist/presets.js";
 import {
   DEFAULT_SETTINGS,
   normalizeHexColor,
+  RANGES,
   resolvePreset,
   resolveSettings,
 } from "../.test-dist/settings.js";
@@ -27,6 +28,29 @@ test("presets carry the demo values", () => {
   for (const preset of Object.values(ribbonPresets)) assert.equal(preset.grain, 0);
 });
 
+test("length, end fade and sharp zone have their ranges", () => {
+  assert.deepEqual(RANGES.ribbonLength, { min: 0.3, max: 3 });
+  assert.deepEqual(RANGES.endFade, { min: 0, max: 1 });
+  assert.deepEqual(RANGES.focusRange, { min: 0, max: 1 });
+});
+
+test("every preset keeps today's length, end fade and sharp zone", () => {
+  for (const preset of Object.values(ribbonPresets)) {
+    assert.equal(preset.ribbonLength, 3);
+    assert.equal(preset.endFade, 0.24);
+    assert.equal(preset.focusRange, 0);
+  }
+});
+
+test("length and end fade come after curvature, the sharp zone after focus", () => {
+  for (const settings of [ribbonPresets["blue-hour"], resolveSettings({}, DEFAULT_SETTINGS)]) {
+    const keys = Object.keys(settings);
+    const after = (key, count) => keys.slice(keys.indexOf(key) + 1, keys.indexOf(key) + 1 + count);
+    assert.deepEqual(after("curvature", 2), ["ribbonLength", "endFade"]);
+    assert.deepEqual(after("focus", 1), ["focusRange"]);
+  }
+});
+
 test("clamps numbers to their ranges", () => {
   const s = resolveSettings({ threads: 500, blurRadius: 400, tilt: -120 }, DEFAULT_SETTINGS);
   assert.equal(s.threads, 200);
@@ -42,6 +66,8 @@ test("rounds integer settings", () => {
 
 test("rejects numbers that are not finite", () => {
   throwsType(() => resolveSettings({ twist: NaN }, DEFAULT_SETTINGS), "twist");
+  throwsType(() => resolveSettings({ ribbonLength: Infinity }, DEFAULT_SETTINGS), "ribbonLength");
+  throwsType(() => resolveSettings({ focusRange: NaN }, DEFAULT_SETTINGS), "focusRange");
 });
 
 test("rejects colors that are not hex", () => {

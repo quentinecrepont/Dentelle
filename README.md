@@ -135,7 +135,7 @@ Set the block's CSS background to the preset's `background` color. Your text the
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.1"></script>
+<script type="module" src="https://unpkg.com/senja@0.2"></script>
 
 <section data-senja="nacreous-cloud">
   <h1>Hello</h1>
@@ -146,7 +146,7 @@ Every element with a `data-senja` attribute gets a ribbon when the script loads.
 
 A typo never breaks the page. An invalid value logs a `console.warn` that starts with `senja:`, and Senja skips that element.
 
-The `@0.1` in the URL keeps your page on 0.1. It still gets fixes, but a 0.2 release can't change it.
+The `@0.2` in the URL keeps your page on 0.2. It still gets fixes, but a 0.3 release can't change it.
 
 With a bundler, you can also `import "senja/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
@@ -180,7 +180,7 @@ createRibbon({
 
 Numbers outside their range are clamped. Any other invalid value throws a `TypeError` before Senja touches the page: a color that isn't hex, an unknown preset or name, a `NaN`, or a `target` that isn't an element. That last one catches a `querySelector` that found nothing, instead of quietly covering the whole page.
 
-Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Shape lengths are relative to half the block's height. Angles are in degrees.
+Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Shape lengths are relative to half the block's height, and `ribbonLength` to its width. Angles are in degrees.
 
 ### Creation
 
@@ -206,6 +206,8 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 | `turbulence`     | 0 to 1.5                                         | 0.08       | Small irregularities along each thread.                                                                |
 | `turbulenceSize` | 0.2 to 4                                         | 1          | Size of those irregularities.                                                                          |
 | `curvature`      | -1 to 1                                          | 0          | Bends the ribbon into an arc, like a horizon seen from high up. Negative values bend it the other way. |
+| `ribbonLength`   | 0.3 to 3                                         | 3          | How long the ribbon is, in block widths at `distance` 1: shorter brings its ends into view.            |
+| `endFade`        | 0 to 1                                           | 0.24       | How gradually each end dissolves, as a share of each half of the ribbon.                               |
 
 ### Motion
 
@@ -230,6 +232,7 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 | --------------- | ---------------- | ------- | -------------------------------------------------------------------------------------- |
 | `aperture`      | 0 to 1           | 0.15    | Strength of the out-of-focus blur. 0 keeps everything sharp.                           |
 | `focus`         | -1 to 1          | 0       | Where the focus sits: -1 on the nearest visible part of the ribbon, 1 on the farthest. |
+| `focusRange`    | 0 to 1           | 0       | How much of the ribbon stays in focus: 0 is a single plane, 1 the whole ribbon.        |
 | `blades`        | 2 to 9 (integer) | 2       | Shape of the blur: 2 is round, 3 to 9 is a polygon with that many sides.               |
 | `bladeRotation` | 0 to 60          | 0       | Rotates the polygon.                                                                   |
 
@@ -311,6 +314,8 @@ An invalid code throws `senja: invalid code`.
 
 A code keeps its meaning across releases. `s1.` codes are always read against Blue Hour as it is in 0.1, even if a later version tunes Blue Hour.
 
+A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. A code from 0.1 reads the same in 0.2: the added options take their defaults.
+
 ## Accessibility
 
 **Reduced motion.** When a visitor has reduced motion turned on, they see one still image. If they turn it off while the page is open, the ribbon starts moving again. Set `respectReducedMotion: false` to ignore the preference.
@@ -360,8 +365,6 @@ It uses float render targets when the browser has them (`EXT_color_buffer_float`
 
 - **Physical Sky**: a live palette computed from the sun's position, with the same sky simulation as Afterglow.
 - **Colors across the threads**: mix the colors from one thread to the next, with some randomness, instead of running them from one edge to the other.
-- **A deeper sharp zone**: keep a whole stretch of the ribbon in focus, not just one point.
-- **Softer ends**: choose how gradually the ribbon fades out at each end.
 
 ## Local development
 

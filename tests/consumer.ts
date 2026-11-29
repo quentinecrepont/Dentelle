@@ -36,6 +36,9 @@ const options: RibbonOptions = {
   blur,
   response,
   threads: 80,
+  ribbonLength: 1.2,
+  endFade: 0.5,
+  focusRange: 0.3,
   colorStops: ["#86a6dc", "#ffffff"],
   respectReducedMotion: true,
 };

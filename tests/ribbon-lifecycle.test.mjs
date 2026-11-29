@@ -466,7 +466,23 @@ test("rejects a preset that is not a string", () => {
 test("a short code is read against the frozen s1 base", () => {
   const browser = installFakeBrowser();
   const ribbon = createRibbon({ target: browser.createTarget(), preset: "s1.eyJ0aHJlYWRzIjo5MH0" });
-  assert.deepEqual(ribbon.getSettings(), { ...S1_BASE, threads: 90 });
+  // A code made by 0.1 has none of the options added since: they keep their defaults.
+  assert.deepEqual(ribbon.getSettings(), { ...S1_BASE, ribbonLength: 3, endFade: 0.24, focusRange: 0, threads: 90 });
+});
+
+test("length, end fade and sharp zone are clamped and checked like the other numbers", () => {
+  const browser = installFakeBrowser();
+  const settings = createRibbon({ target: browser.createTarget(), ribbonLength: 9, endFade: -1, focusRange: 2 }).getSettings();
+  assert.equal(settings.ribbonLength, 3);
+  assert.equal(settings.endFade, 0);
+  assert.equal(settings.focusRange, 1);
+  assert.equal(createRibbon({ target: browser.createTarget(), ribbonLength: 0.1 }).getSettings().ribbonLength, 0.3);
+  const target = browser.createTarget();
+  assert.throws(
+    () => createRibbon({ target, endFade: "x" }),
+    /^TypeError: senja: "endFade" must be a finite number \(x\)$/,
+  );
+  assert.equal(target.children.length, 0);
 });
 
 test("getSettings cannot be used to change the settings", () => {

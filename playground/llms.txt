@@ -7,7 +7,7 @@ Senja is not on npm until its 0.1.2 release is published. The npm and script tag
 ## Install
 
 - npm: `npm install senja`
-- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.1"></script>`. The `@0.1` keeps a page on 0.1, which still gets fixes.
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.2"></script>`. The `@0.2` keeps a page on 0.2, which still gets fixes.
 - In a bundler, `import "senja/auto"` runs the `data-senja` scan, or call `autoInit()` after adding elements to the page.
 
 ## Quick start
@@ -26,7 +26,7 @@ if (target) {
 HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.1"></script>
+<script type="module" src="https://unpkg.com/senja@0.2"></script>
 
 <section data-senja="nacreous-cloud" style="background-color: #f6f6f4">
   <h1>Hello</h1>
@@ -78,6 +78,8 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 - `turbulence`: 0 to 1.5, default 0.08. Small irregularities along each thread.
 - `turbulenceSize`: 0.2 to 4, default 1. Size of those irregularities.
 - `curvature`: -1 to 1, default 0. Bends the ribbon into an arc. Negative values bend it the other way.
+- `ribbonLength`: 0.3 to 3, default 3. Length of the ribbon along its axis, in block widths at distance 1. Shorter brings its ends into view.
+- `endFade`: 0 to 1, default 0.24. How gradually each end dissolves. 0 cuts it clean.
 
 ### Motion
 
@@ -96,6 +98,7 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 
 - `aperture`: 0 to 1, default 0.15. Strength of the out-of-focus blur. 0 keeps everything sharp.
 - `focus`: -1 to 1, default 0. -1 focuses on the nearest visible part of the ribbon, 1 on the farthest.
+- `focusRange`: 0 to 1, default 0. How much of the ribbon stays in focus around the focus point. 1 keeps all of it sharp.
 - `blades`: 2 to 9 (integer), default 2. Shape of the blur: 2 is round, 3 to 9 is a polygon with that many sides.
 - `bladeRotation`: 0 to 60, default 0. Rotates the polygon.
 

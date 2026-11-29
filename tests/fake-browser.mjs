@@ -111,6 +111,8 @@ function createFakeWebGl(canvas) {
     liveTextures: 0,
     /** Every viewport set, as [x, y, width, height]. */
     viewports: [],
+    /** The last value set with uniform1f, by uniform name. */
+    uniforms: {},
   };
   const methods = {
     ...GL_PARAMETERS,
@@ -138,7 +140,10 @@ function createFakeWebGl(canvas) {
     },
     getShaderParameter: () => true,
     getProgramParameter: () => true,
-    getUniformLocation: () => ({}),
+    getUniformLocation: (program, name) => ({ name }),
+    uniform1f: (location, value) => {
+      if (location) state.uniforms[location.name] = value;
+    },
     drawArrays: () => { state.draws += 1; },
     drawArraysInstanced: (mode, first, count, instanceCount) => {
       state.instancedDraws += 1;
