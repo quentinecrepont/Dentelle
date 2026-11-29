@@ -1,8 +1,8 @@
 # Senja
 
-> Senja 0.1.2 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 15.7 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
+> Senja 0.2.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.0 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
 
-Senja is not on npm until its 0.1.2 release is published. The npm and script tag snippets below work once it is.
+Senja is not on npm until its 0.2.0 release is published. The npm and script tag snippets below work once it is.
 
 ## Install
 
