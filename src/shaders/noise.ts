@@ -14,7 +14,7 @@ vec2 hash2(vec2 p) {
 }
 float hash1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float perlin(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p), f = p - i;
   vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   float a = dot(normalize(hash2(i)), f);
   float b = dot(normalize(hash2(i + vec2(1, 0))), f - vec2(1, 0));
@@ -23,7 +23,7 @@ float perlin(vec2 p) {
   return 1.4 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 float valueNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p), f = p - i;
   vec2 u = f * f * (3.0 - 2.0 * f);
   float a = hash1(i), b = hash1(i + vec2(1, 0)), c = hash1(i + vec2(0, 1)), d = hash1(i + vec2(1, 1));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 2.0 - 1.0;
@@ -51,7 +51,7 @@ float simplex(vec2 v) {
   return 130.0 * dot(m, g);
 }
 float cellular(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p), f = p - i;
   float d = 1.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 o = vec2(x, y);
