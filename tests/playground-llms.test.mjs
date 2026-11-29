@@ -4,10 +4,11 @@ import { readFile } from "node:fs/promises";
 import { KEYS, STARTING_POINTS, startingSettings } from "../playground/settings.js";
 
 const text = await readFile(new URL("../playground/llms.txt", import.meta.url), "utf8");
+const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
-test("llms.txt opens with the name and the version", () => {
+test("llms.txt opens with the name and the package's version", () => {
   assert.ok(text.startsWith("# Senja"));
-  assert.ok(text.includes("0.1.0"));
+  assert.ok(text.includes(`Senja ${version} is`));
 });
 
 test("llms.txt names every setting key and starting point", () => {

@@ -12,7 +12,7 @@ It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws eve
 
 |                          |                                    |
 | ------------------------ | ---------------------------------- |
-| **Version**              | 0.1.0                              |
+| **Version**              | 0.1.1                              |
 | **Language**             | TypeScript                         |
 | **Renderer**             | WebGL2 / GLSL, with a CSS fallback |
 | **Runtime dependencies** | 0                                  |
@@ -338,7 +338,7 @@ Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 
 The resolution never goes above the screen's own. `"high"` stays on level 0, `"medium"` on level 2 and `"low"` on level 3. `getMetrics().qualityLevel` tells you the level in use.
 
-Weight of the 0.1.0 build, gzip:
+Weight of the 0.1.1 build, gzip:
 
 | Entry                       | Gzip                  |
 | --------------------------- | --------------------- |
