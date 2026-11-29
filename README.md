@@ -286,6 +286,8 @@ ribbon.destroy();
 
 A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`. Use it as the `preset` option, or as a `data-senja` value.
 
+The [playground](https://quentinecrepont.com/senja) writes them for you. Tune a ribbon, then export it as a short code, a link, HTML, npm, JSON, or a text to paste into Claude Code.
+
 ```js
 import {
   createRibbon,
@@ -360,7 +362,6 @@ It uses float render targets when the browser has them (`EXT_color_buffer_float`
 - **Colors across the threads**: mix the colors from one thread to the next, with some randomness, instead of running them from one edge to the other.
 - **A deeper sharp zone**: keep a whole stretch of the ribbon in focus, not just one point.
 - **Softer ends**: choose how gradually the ribbon fades out at each end.
-- **Export in the playground**: tune a ribbon on [quentinecrepont.com/senja](https://quentinecrepont.com/senja), save it in your browser, then copy its code or its short code.
 
 ## Local development
 
