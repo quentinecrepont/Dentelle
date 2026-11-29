@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KEYS, startingSettings, toCode, STARTING_POINTS } from "../playground/settings.js";
 import {
-  BLOCKS, buildLink, parseLinkHash, parseImport, presetValue,
+  BLOCKS, buildLink, parseLinkHash, parseImport, parseJsonSetting, readableJsonFile, IMPORT_MAX_BYTES, presetValue,
   htmlSnippet, npmSnippet, jsonText, fileName, claudeText,
 } from "../playground/export.js";
 
@@ -109,6 +109,42 @@ test("parseImport: a JSON preset is the base, as in createRibbon", () => {
   assert.equal(parseImport('{"preset": null}'), null);
   // Without a preset, the missing keys still come from Blue Hour.
   assert.deepEqual(parseImport('{"threads": 90}'), { ...blueHour, threads: 90 });
+});
+
+test("parseJsonSetting: a JSON object, with its preset as the base", () => {
+  const afterglow = startingSettings("afterglow");
+  assert.deepEqual(parseJsonSetting('{"twist": 2}'), { ...blueHour, twist: 2 });
+  assert.deepEqual(parseJsonSetting('  {"twist": 2}\n'), { ...blueHour, twist: 2 });
+  assert.deepEqual(parseJsonSetting('{"preset": "afterglow", "threads": 90}'), { ...afterglow, threads: 90 });
+  assert.deepEqual(parseJsonSetting(jsonText(afterglow)), afterglow);
+  // A file saved with a byte order mark still reads.
+  assert.deepEqual(parseJsonSetting('﻿{"twist": 2}'), { ...blueHour, twist: 2 });
+});
+
+test("parseJsonSetting: JSON objects only, and never throws", () => {
+  // A short code or a link is refused: files are JSON only.
+  assert.equal(parseJsonSetting(toCode(blueHour)), null);
+  assert.equal(parseJsonSetting("http://x/senja#code=s1.e30"), null);
+  assert.equal(parseJsonSetting("[]"), null);
+  assert.equal(parseJsonSetting("{bad"), null);
+  assert.equal(parseJsonSetting(""), null);
+  assert.equal(parseJsonSetting('{"motion": "zzz"}'), null);
+  assert.equal(parseJsonSetting('{"preset": "dawn"}'), null);
+  assert.equal(parseJsonSetting("null"), null);
+  assert.equal(parseJsonSetting("42"), null);
+  assert.equal(parseJsonSetting('"{}"'), null);
+  assert.equal(parseJsonSetting(undefined), null);
+  assert.equal(parseJsonSetting("\u0000\u0001�{"), null);
+});
+
+test("readableJsonFile: a .json name, not empty, at most 100 KB", () => {
+  assert.equal(IMPORT_MAX_BYTES, 102400);
+  assert.equal(readableJsonFile({ name: "a.json", size: 10 }), true);
+  assert.equal(readableJsonFile({ name: "A.JSON", size: 102400 }), true);
+  assert.equal(readableJsonFile({ name: "a.txt", size: 10 }), false);
+  assert.equal(readableJsonFile({ name: "a.json.txt", size: 10 }), false);
+  assert.equal(readableJsonFile({ name: "a.json", size: 0 }), false);
+  assert.equal(readableJsonFile({ name: "a.json", size: 102401 }), false);
 });
 
 test("parseLinkHash", () => {

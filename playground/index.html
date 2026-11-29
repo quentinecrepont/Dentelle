@@ -143,12 +143,14 @@
   }
   .scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent; }
   .label-row { display: flex; justify-content: space-between; align-items: center; }
+  .label-actions { display: flex; gap: 2px; }
   .reset {
     padding: 3px 7px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
     font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-3);
   }
   .reset:hover { color: var(--text); background: var(--hover); }
   .reset:disabled { opacity: 0.45; cursor: default; }
+  .ghost:disabled { opacity: 0.45; cursor: default; }
   .reset:disabled:hover { color: var(--text-3); background: transparent; }
   .label {
     font: 600 var(--text-xs)/1 "Satoshi", system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
@@ -171,6 +173,10 @@
     box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.05);
   }
   .item .hint { font-weight: 400; color: var(--text-3); }
+  /* The temporary entry's name, from a file or a link, stays on one line,
+     cut with an ellipsis like a saved entry's. */
+  #shared .name { min-width: 0; }
+  .shared-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
   /* Saved settings: rows in the starting points' style, without the hint. The
      actions sit over the row's right end. With a mouse they show on hover, on
@@ -199,10 +205,10 @@
   }
   .rename, .rename:focus-visible { outline: none; }
   /* xs keeps the longest note on one line in the 340px panel. */
-  .note { padding: 2px 10px 4px; color: var(--text-3); font: 400 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; }
+  .note { padding: 2px 10px 4px; color: var(--text-3); font: 400 var(--text-sm)/var(--leading-sm) "Satoshi", system-ui, sans-serif; }
   @media (hover: none) { .saved-actions { opacity: 1; } }
   /* Touch keyboards zoom into a field under 16px, so the field takes the base size there. */
-  @media (pointer: coarse) { .rename, .import input { font-size: var(--text-base); line-height: var(--leading-base); } }
+  @media (pointer: coarse) { .rename, .import input, #export-json { font-size: var(--text-base); line-height: var(--leading-base); } }
 
   /* Export: a modal dialog in the panel's look. It scrolls inside itself, and
      so does its code block, so the page never scrolls sideways. */
@@ -231,6 +237,11 @@
     scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent;
   }
   .code code { font: inherit; }
+  textarea.code {
+    display: block; width: 100%; box-sizing: border-box; height: 40vh; min-height: 8em; resize: vertical; border: 0;
+    white-space: pre; overflow-wrap: normal; max-height: none;
+  }
+  textarea.code[hidden] { display: none; }
   .export-line { margin: 8px 2px 0; color: var(--text-3); font: 400 var(--text-xs)/var(--leading-xs) "Satoshi", system-ui, sans-serif; }
   .export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
   .import {
@@ -244,6 +255,23 @@
   .import input::placeholder { color: var(--text-3); opacity: 1; }
   .export .note { padding: 6px 0 0; }
   .export .note:empty { padding: 0; }
+
+  /* The drop indicator, while a file is dragged over the page: the dialog's
+     backdrop and a card in the panel's look. A popover, so it sits in the top
+     layer, over the Export dialog too. The drag goes through it to the page. */
+  .drop {
+    display: none; position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none;
+    margin: 0; padding: 24px; border: 0; overflow: hidden; pointer-events: none;
+    background: rgba(0, 0, 0, 0.6); color: var(--text);
+  }
+  .drop:popover-open { display: grid; place-items: center; animation: drop-in .15s ease; }
+  .drop p {
+    margin: 0; padding: 18px 26px; border-radius: 24px; text-align: center;
+    font: 500 var(--text-base)/var(--leading-base) "Satoshi", system-ui, sans-serif;
+    background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+    box-shadow: 0 0 0 1px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 80px rgba(0, 0, 0, 0.55);
+  }
+  @keyframes drop-in { from { opacity: 0; } }
 
   /* A category slides: the grid row goes from 0fr to 1fr, so the height needs no measuring. */
   .section-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 250ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -309,6 +337,8 @@
 
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .item, .item .chev, .blocks button, .section-body { transition: none; } }
+  /* A rule of its own: a browser that can't read :popover-open drops only this one. */
+  @media (prefers-reduced-motion: reduce) { .drop:popover-open { animation: none; } }
   /* One column: the live preview stays pinned at the top and the settings
      scroll under it, so what you change never leaves the screen. */
   @media (max-width: 1000px) {
@@ -470,7 +500,8 @@
     <div class="scroll">
       <div class="label label-row">Starting points <button class="reset" type="button" id="reset">Reset</button></div>
       <div id="presets"></div>
-      <div class="label label-row">Saved <button class="reset" type="button" id="save">Save</button></div>
+      <div class="label label-row">Saved <span class="label-actions"><button class="reset" type="button" id="import-file">Import</button><button class="reset" type="button" id="save">Save</button></span></div>
+      <input type="file" id="import-file-input" accept=".json,application/json" hidden>
       <div id="shared" hidden></div>
       <div id="saved"></div>
       <div class="note" id="saved-note" aria-live="polite"></div>
@@ -510,10 +541,13 @@
     <button type="button" data-tab="json">JSON</button>
     <button type="button" data-tab="claude">Claude Code</button>
   </div>
-  <pre class="code mono" tabindex="0" role="region" aria-label="Code"><code id="export-text"></code></pre>
+  <pre class="code mono" id="export-pre" tabindex="0" role="region" aria-label="Code"><code id="export-text"></code></pre>
+  <textarea class="code mono" id="export-json" aria-label="JSON" aria-describedby="export-json-error" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+  <p class="note" id="export-json-error" aria-live="polite"></p>
   <p class="export-line" id="export-json-line">Use it with createRibbon({ target, ...settings }). In TypeScript: ...(settings as RibbonOptions).</p>
   <div class="export-actions">
     <button type="button" class="ghost" id="export-download">Download</button>
+    <button type="button" class="primary" id="export-apply">Apply</button>
     <button type="button" class="primary" id="copy-text">Copy</button>
   </div>
   <form class="import" id="import">
@@ -524,15 +558,18 @@
   <p class="note" id="import-error" aria-live="polite"></p>
 </dialog>
 
+<div class="drop" id="drop" popover="manual"><p>Drop a JSON file to open it</p></div>
+
 <script type="module">
   import { createRibbon, isWebGL2Supported } from "/senja/senja.js";
   import {
     STARTING_POINTS, RANGES, startingSettings, colorMode, freeColorsOf, withColorMode, withFreeColor, isStill,
     toCode, fromCode, sameSettings, closestStartingPoint,
   } from "/senja/settings.js";
-  import { STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName } from "/senja/saved.js";
+  import { STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName, nameFromFile } from "/senja/saved.js";
   import {
-    buildLink, parseLinkHash, parseImport, htmlSnippet, npmSnippet, jsonText, fileName, claudeText,
+    buildLink, parseLinkHash, parseImport, parseJsonSetting, readableJsonFile,
+    htmlSnippet, npmSnippet, jsonText, fileName, claudeText,
   } from "/senja/export.js";
 
   // --- Settings ------------------------------------------------------------------
@@ -612,15 +649,17 @@
   const store = createSavedStore(storage);
   const savedEntry = (id) => store.entries().find((entry) => entry.id === id);
 
-  // The shared setting: what a link or "Open a code" brought in, for the visit
-  // only, until Save turns it into a saved entry. One at a time: a new one
-  // replaces it. Its working copy lives in `working` like any entry's; this
-  // is what Reset brings back. Its free colors are the setting's own edge
-  // colors, or on Afterglow those of the closest starting point.
+  // The shared setting: what a link, "Open a code" or a file brought in, for
+  // the visit only, until Save turns it into a saved entry. One at a time: a
+  // new one replaces it. Its working copy lives in `working` like any
+  // entry's; this is what Reset brings back. Its free colors are the
+  // setting's own edge colors, or on Afterglow those of the closest starting
+  // point. Its name is the file's, or "Shared setting".
   let shared = null;
   const SHARED = { kind: "shared", id: "shared" };
   const SHARED_NAME = "Shared setting";
-  const sharedOf = (settings) => ({ settings, free: freeColorsOf(settings, pointOf(closestStartingPoint(settings)).free) });
+  const sharedOf = (settings, name = SHARED_NAME) =>
+    ({ settings, free: freeColorsOf(settings, pointOf(closestStartingPoint(settings)).free), name });
 
   // Each entry owns its settings for the visit, created on first visit and
   // kept when another one is picked, so a misclick loses nothing. The map is
@@ -645,7 +684,7 @@
   function entryLabel(ref) {
     if (ref.kind === "start") return pointOf(ref.id).label;
     if (ref.kind === "saved") return savedEntry(ref.id).name;
-    if (ref.kind === "shared") return SHARED_NAME;
+    if (ref.kind === "shared") return shared.name;
     throw new TypeError(`Unknown entry kind: ${ref.kind}`);
   }
   // Whether a Working is exactly an entry's last save, its two free colors included.
@@ -664,6 +703,7 @@
   let arming = null;
   let notice = null;
   const BAD_LINK = "This link's setting can't be read.";
+  const NOT_SETTING = "This file isn't a Senja setting.";
 
   // A notice goes with the next action: the ones that change settings or the
   // list clear it on their own way, the others call this.
@@ -729,7 +769,8 @@
   const sharedEl = document.getElementById("shared");
   const sharedItem = document.createElement("button");
   sharedItem.type = "button"; sharedItem.className = "item";
-  sharedItem.innerHTML = `${icon(START_ICONS["blue-hour"])}<span class="name">${SHARED_NAME}<br><span class="hint">Not saved yet</span></span>`;
+  sharedItem.innerHTML = `${icon(START_ICONS["blue-hour"])}<span class="name"><span class="shared-name"></span><span class="hint">Not saved yet</span></span>`;
+  const sharedNameEl = sharedItem.querySelector(".shared-name");
   sharedItem.addEventListener("click", () => select(SHARED));
   sharedEl.append(sharedItem);
 
@@ -812,6 +853,7 @@
   function renderSaved() {
     sharedEl.hidden = shared === null;
     sharedItem.setAttribute("aria-pressed", String(selected.kind === "shared"));
+    if (shared !== null && sharedNameEl.textContent !== shared.name) sharedNameEl.textContent = shared.name;
 
     const entries = store.entries();
     const ids = new Set(entries.map((entry) => entry.id));
@@ -914,7 +956,7 @@
       name = nextName(pointOf(selected.id).label, names);
       from = selected.id;
     } else if (selected.kind === "shared") {
-      name = nextName(SHARED_NAME, names, true);
+      name = nextName(shared.name, names, true);
       from = closestStartingPoint(state.settings);
     } else {
       throw new TypeError(`Unknown entry kind: ${selected.kind}`);
@@ -1238,6 +1280,10 @@
   const textEl = document.getElementById("export-text");
   const jsonLine = document.getElementById("export-json-line");
   const downloadButton = document.getElementById("export-download");
+  const preEl = document.getElementById("export-pre");
+  const jsonEl = document.getElementById("export-json");
+  const jsonErrorEl = document.getElementById("export-json-error");
+  const applyButton = document.getElementById("export-apply");
   const copyButtons = {
     link: document.getElementById("copy-link"),
     code: document.getElementById("copy-code"),
@@ -1254,13 +1300,24 @@
   // The dialog's own state. `exportOpen` says whether it shows, `exportTab`
   // which text it gives, `copied` which Copy button says what happened
   // ({ target, label }: "Copied", or the keys to press), `importText` what
-  // the import field holds and `importError` the line under it.
+  // the import field holds and `importError` the line under it. `jsonDraft`
+  // is the JSON tab's text when it differs from the setting's own, else null,
+  // and `jsonError` the line under it.
   let exportOpen = false;
   let exportTab = "html";
   let copied = null;
   let copiedTimer = 0;
   let importText = "";
   let importError = null;
+  let jsonDraft = null;
+  let jsonError = null;
+  const JSON_UNREADABLE = "This JSON can't be read.";
+
+  // Unapplied JSON edits go when the dialog closes or its tab changes.
+  function dropJsonDraft() {
+    jsonDraft = null;
+    jsonError = null;
+  }
 
   // Ties in the npm snippet's preset go to the entry's own starting point.
   function preferOf(ref) {
@@ -1272,7 +1329,7 @@
   function tabText(settings, name) {
     if (exportTab === "html") return htmlSnippet(settings, block);
     if (exportTab === "npm") return npmSnippet(settings, block, preferOf(selected));
-    if (exportTab === "json") return jsonText(settings);
+    if (exportTab === "json") return jsonDraft ?? jsonText(settings);
     return claudeText({ settings, block, name, origin: location.origin });
   }
 
@@ -1300,9 +1357,19 @@
     show(linkEl, texts.link);
     show(codeEl, texts.code);
     for (const b of tabButtons) b.setAttribute("aria-pressed", String(b.dataset.tab === exportTab));
-    show(textEl, texts.text);
-    jsonLine.hidden = exportTab !== "json";
-    downloadButton.hidden = exportTab !== "json";
+    const onJson = exportTab === "json";
+    preEl.hidden = onJson;
+    jsonEl.hidden = !onJson;
+    if (onJson) {
+      if (jsonEl.value !== texts.text) jsonEl.value = texts.text;
+    } else show(textEl, texts.text);
+    if (jsonError !== null) jsonEl.setAttribute("aria-invalid", "true");
+    else jsonEl.removeAttribute("aria-invalid");
+    show(jsonErrorEl, onJson ? jsonError ?? "" : "");
+    jsonLine.hidden = !onJson;
+    downloadButton.hidden = !onJson;
+    downloadButton.disabled = jsonDraft !== null;
+    applyButton.hidden = !onJson || jsonDraft === null;
     for (const [target, button] of Object.entries(copyButtons)) show(button, copied?.target === target ? copied.label : "Copy");
     if (importInput.value !== importText) importInput.value = importText;
     show(importErrorEl, importError ?? "");
@@ -1318,10 +1385,12 @@
     copied = null;
     importText = "";
     importError = null;
+    dropJsonDraft();
     renderExport();
   });
   document.getElementById("export-close").addEventListener("click", () => {
     exportOpen = false;
+    dropJsonDraft();
     renderExport();
   });
   // Escape: the state closes the dialog, at once, so no redraw in between can
@@ -1329,12 +1398,14 @@
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     exportOpen = false;
+    dropJsonDraft();
     renderExport();
   });
   // Every way of closing ends here: `exportOpen` follows if the browser
   // closed the dialog on its own, and the focus goes back to Export.
   dialog.addEventListener("close", () => {
     exportOpen = false;
+    dropJsonDraft();
     clearTimeout(copiedTimer);
     exportButton.focus();
   });
@@ -1344,9 +1415,27 @@
       exportTab = b.dataset.tab;
       if (copied?.target === "text") copied = null;
       importError = null;
+      dropJsonDraft();
       renderExport();
     });
   }
+
+  jsonEl.addEventListener("input", () => {
+    jsonDraft = jsonEl.value === jsonText(current().settings) ? null : jsonEl.value;
+    jsonError = null;
+    renderExport();
+  });
+  applyButton.addEventListener("click", () => {
+    const settings = parseJsonSetting(jsonDraft ?? "");
+    if (settings === null) {
+      jsonError = JSON_UNREADABLE;
+      renderExport();
+      return;
+    }
+    openShared(settings, null);
+    renderExport();
+    jsonEl.focus();
+  });
 
   // The clipboard API first. It needs a secure context, so a phone on the LAN
   // over http has none: then execCommand on a hidden field, placed in the
@@ -1372,10 +1461,14 @@
         renderExport();
       }, 1500);
     } else {
-      const range = document.createRange();
-      range.selectNodeContents(copySources[target]);
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
+      if (target === "text" && exportTab === "json") {
+        jsonEl.select();
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(copySources[target]);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      }
     }
   }
 
@@ -1410,13 +1503,15 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  // A setting opened from a link or "Open a code" becomes the shared setting,
-  // selected, on the link's block when it names one. A new one replaces the
-  // old, changes and all. Only once the page is drawn: it moves the ribbon.
-  // The ribbon moves after the selection, since it is made from the selected
-  // entry's settings, and those of a replaced shared setting are gone.
-  function openShared(settings, linkBlock) {
-    shared = sharedOf(settings);
+  // A setting opened from a link, "Open a code" or a file becomes the shared
+  // setting, selected, on the link's block when it names one, under `name`.
+  // A new one replaces the old, changes and all. Only once the page is
+  // drawn: it moves the ribbon. The ribbon moves after the selection, since
+  // it is made from the selected entry's settings, and those of a replaced
+  // shared setting are gone.
+  function openShared(settings, linkBlock, name = SHARED_NAME) {
+    dropJsonDraft();
+    shared = sharedOf(settings, name);
     working.delete(keyOf(SHARED));
     if (linkBlock !== null) block = linkBlock;
     select(SHARED);
@@ -1463,6 +1558,98 @@
     importText = "";
     importError = null;
     openShared(settings, linkBlock);
+  });
+
+  // --- Files ---------------------------------------------------------------------
+  // A settings JSON file, from Import or dropped on the page, opens as the
+  // shared setting under the file's name. The Export dialog stays as it is,
+  // so an open one shows the file's setting. Anything else is refused with a
+  // notice, and nothing else changes.
+  const importFileButton = document.getElementById("import-file");
+  const fileInput = document.getElementById("import-file-input");
+
+  async function openFile(file) {
+    // A name being typed is kept first.
+    commitRename();
+    let settings = null;
+    if (file && readableJsonFile(file)) {
+      try {
+        settings = parseJsonSetting(await file.text());
+      } catch {} // a file gone or unreadable since it was picked
+    }
+    if (settings === null) {
+      notice = NOT_SETTING;
+      if (exportOpen) {
+        importError = NOT_SETTING;
+        renderExport();
+      }
+      renderSaved();
+      return;
+    }
+    openShared(settings, null, nameFromFile(file.name, SHARED_NAME));
+  }
+
+  importFileButton.addEventListener("click", () => {
+    // Kept here too: with no blur before the click, as on iOS, the field is still open.
+    commitRename();
+    dropNotice();
+    fileInput.click();
+  });
+  fileInput.addEventListener("change", () => {
+    const [file] = fileInput.files;
+    // Emptied, so picking the same file again opens it again.
+    fileInput.value = "";
+    if (file) openFile(file);
+  });
+
+  // Drag and drop. Only a drag that carries files counts: text or a link
+  // dragged from the page itself keeps the browser's own behavior. `dropping`
+  // says whether the indicator shows. `dragDepth` counts the elements the
+  // drag has entered and not left yet, so going from one element to the next
+  // is not leaving the page: at 0, the drag has left the window.
+  const dropEl = document.getElementById("drop");
+  let dropping = false;
+  let dragDepth = 0;
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
+
+  // The page shows what `dropping` says. A browser without popovers goes
+  // without the indicator; the drop still works.
+  function renderDrop() {
+    if (typeof dropEl.showPopover !== "function") return;
+    const shown = dropEl.matches(":popover-open");
+    if (dropping && !shown) dropEl.showPopover();
+    else if (!dropping && shown) dropEl.hidePopover();
+  }
+
+  document.addEventListener("dragenter", (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    dragDepth++;
+    dropping = true;
+    renderDrop();
+  });
+  // Cancelled, so the page takes the drop.
+  document.addEventListener("dragover", (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  });
+  document.addEventListener("dragleave", (event) => {
+    if (!carriesFiles(event)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth > 0) return;
+    dropping = false;
+    renderDrop();
+  });
+  // Cancelled, so the browser does not open the file itself. With several
+  // files, the first one opens.
+  document.addEventListener("drop", (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    dragDepth = 0;
+    dropping = false;
+    renderDrop();
+    openFile(event.dataTransfer.files[0] ?? null);
   });
 
   // A link the page opens with: its setting becomes the shared setting, on

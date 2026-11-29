@@ -139,11 +139,12 @@ test("the JSON tab: the full settings, the TypeScript line and Download", async 
   for (const name of ["HTML", "npm", "Claude Code"]) {
     await tab(page, name).click();
     assert.equal(await download.isVisible(), false, `no Download on ${name}`);
+    assert.equal(await page.locator("#export-json").isVisible(), false, `no JSON area on ${name}`);
     assert.equal(await line.isVisible(), false, `no JSON line on ${name}`);
   }
 
   await tab(page, "JSON").click();
-  assert.equal(await text(page, "#export-text"), jsonText(blueHour));
+  assert.equal(await page.locator("#export-json").inputValue(), jsonText(blueHour));
   assert.equal(await line.isVisible(), true);
   assert.equal(await download.isVisible(), true);
   assert.equal(await download.textContent(), "Download");
@@ -214,7 +215,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
   await blockButton(page, "footer").click();
   await openExport(page);
   await tab(page, "JSON").click();
-  const original = await text(page, "#export-text");
+  const original = await page.locator("#export-json").inputValue();
   await copy(page, "#copy-link");
   const link = await clipboard(page);
   assert.equal(link, buildLink(origin, toCode(edited), "footer"));
@@ -230,7 +231,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
   await openExport(other);
   assert.equal(await text(other, "#export-title"), 'Export "Shared setting"');
   await tab(other, "JSON").click();
-  assert.equal(await text(other, "#export-text"), original);
+  assert.equal(await other.locator("#export-json").inputValue(), original);
   await closeExport(other);
 
   // The address was cleaned: a reload opens the page as usual.
@@ -277,7 +278,7 @@ test("a link pasted into a tab already open on /senja opens its setting, on its 
   assert.equal(await text(page, "#count"), "90 threads, Shared setting");
   await openExport(page);
   await tab(page, "JSON").click();
-  assert.equal(await text(page, "#export-text"), jsonText(edited));
+  assert.equal(await page.locator("#export-json").inputValue(), jsonText(edited));
   await closeExport(page);
 
   // A second link replaces it, and the address was cleaned: a reload opens the page as usual.

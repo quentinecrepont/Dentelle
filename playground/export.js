@@ -27,6 +27,9 @@ export function parseLinkHash(hash) {
   return { code: params.get("code"), block: block !== null && BLOCKS.includes(block) ? block : null };
 }
 
+/** The largest settings file the playground opens: 100 KB. */
+export const IMPORT_MAX_BYTES = 102400;
+
 /** Never throws. @param {string} text @returns {RibbonSettings | null} */
 export function parseImport(text) {
   try {
@@ -38,15 +41,39 @@ export function parseImport(text) {
       return fromCode(decodeURIComponent(match[1]));
     }
     if (trimmed.startsWith("s1.")) return fromCode(trimmed);
-    if (trimmed.startsWith("{")) {
-      const given = JSON.parse(trimmed);
-      const base = baseOf(given?.preset);
-      return base === null ? null : checkSettings(given, base);
-    }
-    return null;
+    return parseJsonSetting(trimmed);
   } catch {
     return null;
   }
+}
+
+/**
+ * Settings written as a JSON object, checked like createRibbon checks its
+ * options, its `preset` included. Anything else is null: a short code, a
+ * link, an array, or text that is not JSON. Never throws.
+ * @param {string} text @returns {RibbonSettings | null}
+ */
+export function parseJsonSetting(text) {
+  try {
+    if (typeof text !== "string") return null;
+    const trimmed = text.trim();
+    if (!trimmed.startsWith("{")) return null;
+    const given = JSON.parse(trimmed);
+    const base = baseOf(given.preset);
+    return base === null ? null : checkSettings(given, base);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a file is worth reading as settings: a .json name, in any letter
+ * case, and between 1 byte and IMPORT_MAX_BYTES.
+ * @param {{ name: string, size: number }} file
+ */
+export function readableJsonFile({ name, size }) {
+  return typeof name === "string" && name.toLowerCase().endsWith(".json")
+    && typeof size === "number" && size > 0 && size <= IMPORT_MAX_BYTES;
 }
 
 /**

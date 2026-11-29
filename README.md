@@ -286,7 +286,7 @@ ribbon.destroy();
 
 A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`. Use it as the `preset` option, or as a `data-senja` value.
 
-The [playground](https://quentinecrepont.com/senja) writes them for you. Tune a ribbon, then export it as a short code, a link, HTML, npm, JSON, or a text to paste into Claude Code.
+The [playground](https://quentinecrepont.com/senja) writes them for you. Tune a ribbon, then export it as a short code, a link, HTML, npm, JSON, or a text to paste into Claude Code. It also opens a settings JSON file, so you can tune it again.
 
 ```js
 import {

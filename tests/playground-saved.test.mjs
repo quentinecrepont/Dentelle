@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName,
+  STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName, nameFromFile,
 } from "../playground/saved.js";
 import { startingSettings, toCode } from "../playground/settings.js";
 
@@ -183,6 +183,14 @@ test("update changes only that entry, and remove removes only that one", () => {
   assert.deepEqual(store.entries(), [{ ...x, name: "Hero" }]);
 });
 
+test("nextName keeps the numbered name within NAME_MAX", () => {
+  const long = "a".repeat(NAME_MAX);
+  const two = `${"a".repeat(NAME_MAX - 2)} 2`;
+  assert.equal(nextName(long, [long]), two);
+  assert.equal(nextName(long, [two]), `${"a".repeat(NAME_MAX - 2)} 3`);
+  assert.equal(nextName(long, []).length, NAME_MAX);
+});
+
 test("nextName", () => {
   assert.equal(nextName("Blue Hour", []), "Blue Hour 2");
   assert.equal(nextName("Blue Hour", ["Blue Hour 2"]), "Blue Hour 3");
@@ -204,6 +212,19 @@ test("cleanName", () => {
   for (const input of [long, spaced, "  " + "c".repeat(60)]) assert.ok(cleanName(input, "x").length <= NAME_MAX);
   // Never half of an emoji.
   assert.equal(cleanName("a".repeat(39) + "\u{1F305}", "x"), "a".repeat(39));
+});
+
+test("nameFromFile: the file name without .json, cleaned like a typed name", () => {
+  assert.equal(nameFromFile("hero-ribbon.json", "Shared setting"), "hero-ribbon");
+  assert.equal(nameFromFile("Dusk.JSON", "x"), "Dusk");
+  assert.equal(nameFromFile(".json", "Shared setting"), "Shared setting");
+  assert.equal(nameFromFile("  .json", "Shared setting"), "Shared setting");
+  // Only the final extension goes.
+  assert.equal(nameFromFile("hero.json.json", "x"), "hero.json");
+  assert.equal(nameFromFile("notes.txt", "x"), "notes.txt");
+  const long = nameFromFile(`${"d".repeat(60)}.json`, "x");
+  assert.ok(long.length <= NAME_MAX);
+  assert.equal(long, "d".repeat(40));
 });
 
 test("newId: 1000 calls give 1000 distinct ids", () => {

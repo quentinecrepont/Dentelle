@@ -142,9 +142,16 @@ export function newId() {
 export function nextName(base, taken, allowBare = false) {
   const names = new Set(taken);
   if (allowBare && !names.has(base)) return base;
+  // The base is cut so the number fits in NAME_MAX, never ending on half an emoji.
+  const numbered = (n) => {
+    const suffix = ` ${n}`;
+    let cut = base.slice(0, Math.max(0, NAME_MAX - suffix.length));
+    if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
+    return `${cut.trimEnd()}${suffix}`;
+  };
   let n = 2;
-  while (names.has(`${base} ${n}`)) n++;
-  return `${base} ${n}`;
+  while (names.has(numbered(n))) n++;
+  return numbered(n);
 }
 
 /**
@@ -159,4 +166,13 @@ export function cleanName(input, previous) {
   // Never end on half of a character outside the basic plane, like an emoji.
   if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
   return cut.trim();
+}
+
+/**
+ * A setting file's name without its final .json, cleaned like a typed name.
+ * An empty result keeps `fallback`.
+ * @param {string} fileName @param {string} fallback
+ */
+export function nameFromFile(fileName, fallback) {
+  return cleanName(String(fileName).replace(/\.json$/i, ""), fallback);
 }
