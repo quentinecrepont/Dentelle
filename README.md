@@ -363,7 +363,7 @@ With `quality: "auto"`, the default, Senja measures its frames one second at a t
 
 Sometimes the slowdown doesn't come from Senja: a busy page, or a phone in battery saving mode. Before stepping down, Senja checks that a lower level actually helps. If it doesn't, it keeps the current quality.
 
-When a level runs late again right after Senja stepped back up to it, Senja waits longer each time before it tries that level again: 10 smooth seconds instead of 5, then 20, 40, and at most a minute. It always tries again, so the quality comes back if the device gets faster.
+When a level runs late again right after Senja stepped back up to it, before it has held 5 smooth seconds, Senja goes back down after one late second, without that check: the level below was smooth a moment ago. Then it waits longer each time before it tries that level again: 10 smooth seconds instead of 5, then 20, 40, and at most a minute. It always tries again, so the quality comes back if the device gets faster.
 
 Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 

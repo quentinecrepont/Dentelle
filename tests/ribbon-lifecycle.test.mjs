@@ -293,8 +293,10 @@ test("reports metrics", () => {
 test("auto quality steps down on slow frames", () => {
   const browser = installFakeBrowser();
   const ribbon = createRibbon({ target: browser.createTarget(), quality: "auto" });
-  browser.advance(2200, 1000 / 30);
-  assert.ok(ribbon.getMetrics().qualityLevel > 0);
+  // 30 frames per second at level 0, 60 below it. One second that slow is
+  // very poor: the probe helps, and level 0 steps down two levels.
+  browser.advance(2200, () => (ribbon.getMetrics().qualityLevel === 0 ? 1000 / 30 : 1000 / 60));
+  assert.equal(ribbon.getMetrics().qualityLevel, 2);
 });
 
 test("auto quality stays at the top on steady 60 Hz frames", () => {
@@ -355,10 +357,13 @@ test("rejects an unknown quality before touching the page", () => {
   assert.equal(ribbon.getMetrics().qualityLevel, 0);
 });
 
-/** Runs a slow auto session until a probe is in flight (level 3, from level 0). */
+/**
+ * Runs a slow auto session until a probe is in flight (level 3, from level 0):
+ * one second at 30 frames per second is very poor and starts it.
+ */
 function startProbe(target, browser) {
   const ribbon = createRibbon({ target });
-  browser.advance(2400, 1000 / 30);
+  browser.advance(1400, 1000 / 30);
   assert.equal(ribbon.getMetrics().qualityLevel, 3, "precondition: a probe is running");
   return ribbon;
 }

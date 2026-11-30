@@ -1,9 +1,17 @@
 /** Frame interval of a 60 Hz display, used as the reference for all thresholds. */
 const REFERENCE_INTERVAL_MS = 1_000 / 60;
-const SLOW_FRAME_MS = 24;
+/**
+ * A frame interval over this is slow. A 60, 90 or 120 Hz screen frame is well
+ * under it, while a ProMotion screen dropping to 40 Hz is over it: 25 ms,
+ * which Safari often reports as 22 to 24 ms.
+ */
+const SLOW_FRAME_MS = 21;
 const POOR_P95_MS = 28;
-/** A sample this slow steps down without waiting for a second poor one. */
-const VERY_POOR_P95_MS = 2 * POOR_P95_MS;
+/**
+ * A sample with a median interval over this, under about 37 frames per
+ * second, steps down without waiting for a second poor one.
+ */
+const VERY_POOR_MEDIAN_MS = 1.6 * REFERENCE_INTERVAL_MS;
 /**
  * Share of slow frames a very poor sample also needs: a device that is slow,
  * not a few long tasks (a page load, a route change) in a smooth second.
@@ -34,7 +42,10 @@ export interface AdaptiveQualityState {
   /** Frame interval treated as normal. It rises when a slowdown is outside Senja's control. */
   baselineIntervalMs: number;
   probe: QualityProbe | null;
-  /** The level the last step up went to, until the level steps down again. */
+  /**
+   * The level the last step up went to, until the level steps down again or
+   * holds for STABLE_SAMPLE_COUNT stable samples in a row: the step up held.
+   */
   steppedUpTo: number | null;
   /**
    * Stable samples needed to step up to a level, by level, when that level
@@ -76,13 +87,19 @@ export function percentile(values: readonly number[], ratio: number): number {
  *
  * Two poor samples start that check, one step down. A sample in between
  * that is neither poor nor stable keeps the count; only a stable one resets
- * it. A very poor sample, over twice the poor threshold with most frames
+ * it. A very poor sample, under about 37 frames per second with most frames
  * slow, starts it at once, and from level 0 it steps down two levels.
  *
- * A level that fails right after a step up to it is not retried at once:
- * each such failure doubles the stable samples needed to try it again (5, 10,
- * 20, 40, then 60 at most). It is always tried again in the end, so quality
- * recovers if the device gets faster.
+ * All thresholds scale with the tolerated baseline: against a 30 Hz cadence
+ * already accepted, a frame is slow over 42 ms, not 21.
+ *
+ * A level just reached by a step up goes back to the level below after one
+ * poor sample, with no check: that level kept up just before. Nor is it
+ * retried at once: each such failure doubles the stable samples needed to try
+ * it again (5, 10, 20, 40, then 60 at most). It is always tried again in the
+ * end, so quality recovers if the device gets faster. After 5 stable samples
+ * in a row the step up has held: a later poor sample, such as long tasks from
+ * the page, takes the usual path and does not double the wait.
  */
 export function evaluateQualitySample(
   state: Readonly<AdaptiveQualityState>,
@@ -92,6 +109,7 @@ export function evaluateQualitySample(
   if (frameIntervals.length === 0) return { ...state };
 
   const frameTimeP95 = percentile(frameIntervals, 0.95);
+  const frameTimeMedian = percentile(frameIntervals, 0.5);
   // A tolerated slowdown fades as soon as frames get faster again.
   const baseline = Math.max(
     REFERENCE_INTERVAL_MS,
@@ -104,7 +122,7 @@ export function evaluateQualitySample(
   const slowShare = slowFrames / frameIntervals.length;
   const isPoor = frameTimeP95 > POOR_P95_MS * scale
     || slowShare > POOR_SLOW_SHARE;
-  const isVeryPoor = frameTimeP95 > VERY_POOR_P95_MS * scale
+  const isVeryPoor = frameTimeMedian > VERY_POOR_MEDIAN_MS * scale
     && slowShare > VERY_POOR_SLOW_SHARE;
   const isStable = frameTimeP95 < STABLE_P95_MS * scale
     && slowShare < STABLE_SLOW_SHARE;
@@ -125,9 +143,7 @@ export function evaluateQualitySample(
         probe: null,
       };
     }
-    // Senja was the cause: keep the step down from the original level. If
-    // that level had just been stepped up to, wait longer before the next try.
-    const failedAfterStepUp = state.steppedUpTo === fromLevel;
+    // Senja was the cause: keep the step down from the original level.
     return {
       ...state,
       level: state.probe.toLevel,
@@ -136,12 +152,25 @@ export function evaluateQualitySample(
       baselineIntervalMs: baseline,
       probe: null,
       steppedUpTo: null,
-      stableSamplesNeeded: failedAfterStepUp
-        ? {
-          ...state.stableSamplesNeeded,
-          [fromLevel]: Math.min(2 * stableSamplesToReach(state, fromLevel), MAX_STABLE_SAMPLE_COUNT),
-        }
-        : state.stableSamplesNeeded,
+    };
+  }
+
+  // A level just stepped up to that runs late goes straight back: the level
+  // below kept up a moment ago, so there is nothing to check. The next try
+  // waits twice as long. This comes first, so no probe starts from such a level.
+  if (isPoor && state.steppedUpTo === state.level && state.level < maxLevel) {
+    return {
+      ...state,
+      level: state.level + 1,
+      poorSamples: 0,
+      stableSamples: 0,
+      baselineIntervalMs: baseline,
+      probe: null,
+      steppedUpTo: null,
+      stableSamplesNeeded: {
+        ...state.stableSamplesNeeded,
+        [state.level]: Math.min(2 * stableSamplesToReach(state, state.level), MAX_STABLE_SAMPLE_COUNT),
+      },
     };
   }
 
@@ -183,6 +212,8 @@ export function evaluateQualitySample(
     stableSamples,
     baselineIntervalMs: baseline,
     probe: null,
+    // Enough stable samples at a level stepped up to: the step up held.
+    steppedUpTo: stableSamples >= STABLE_SAMPLE_COUNT ? null : state.steppedUpTo,
   };
 }
 
