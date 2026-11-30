@@ -12,12 +12,12 @@ It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws eve
 
 |                          |                                    |
 | ------------------------ | ---------------------------------- |
-| **Version**              | 0.3.0                              |
+| **Version**              | 0.4.0                              |
 | **Language**             | TypeScript                         |
 | **Renderer**             | WebGL2 / GLSL, with a CSS fallback |
 | **Runtime dependencies** | 0                                  |
 | **Module format**        | ES modules                         |
-| **Weight**               | 16.1 KB gzip                       |
+| **Weight**               | 16.2 KB gzip                       |
 
 ## Why Senja
 
@@ -135,7 +135,7 @@ Set the block's CSS background to the preset's `background` color. Your text the
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.3"></script>
+<script type="module" src="https://unpkg.com/senja@0.4"></script>
 
 <section data-senja="nacreous-cloud">
   <h1>Hello</h1>
@@ -146,7 +146,7 @@ Every element with a `data-senja` attribute gets a ribbon when the script loads.
 
 A typo never breaks the page. An invalid value logs a `console.warn` that starts with `senja:`, and Senja skips that element.
 
-The `@0.3` in the URL keeps your page on 0.3. It still gets fixes, but a 0.4 release can't change it.
+The `@0.4` in the URL keeps your page on 0.4. It still gets fixes, but a 0.5 release can't change it.
 
 With a bundler, you can also `import "senja/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
@@ -344,13 +344,13 @@ Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 
 The resolution never goes above the screen's own. `"high"` stays on level 0, `"medium"` on level 2 and `"low"` on level 3. `getMetrics().qualityLevel` tells you the level in use.
 
-Weight of the 0.3.0 build, gzip:
+Weight of the 0.4.0 build, gzip:
 
 | Entry                       | Gzip                  |
 | --------------------------- | --------------------- |
-| `senja`                     | 16.1 KB               |
-| `senja/auto`, in a bundler  | 16.3 KB, with `senja` |
-| Script tag (`dist/auto.js`) | 15.8 KB               |
+| `senja`                     | 16.2 KB               |
+| `senja/auto`, in a bundler  | 16.4 KB, with `senja` |
+| Script tag (`dist/auto.js`) | 15.9 KB               |
 
 That's the budget: a later version that grows more than 10% has to say why.
 

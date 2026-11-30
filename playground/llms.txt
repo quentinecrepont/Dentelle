@@ -1,13 +1,13 @@
 # Senja
 
-> Senja 0.3.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.1 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
+> Senja 0.4.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.2 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
 
-Senja is not on npm until its 0.3.0 release is published. The npm and script tag snippets below work once it is.
+Senja is not on npm until its 0.4.0 release is published. The npm and script tag snippets below work once it is.
 
 ## Install
 
 - npm: `npm install senja`
-- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.3"></script>`. The `@0.3` keeps a page on 0.3, which still gets fixes.
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.4"></script>`. The `@0.4` keeps a page on 0.4, which still gets fixes.
 - In a bundler, `import "senja/auto"` runs the `data-senja` scan, or call `autoInit()` after adding elements to the page.
 
 ## Quick start
@@ -26,7 +26,7 @@ if (target) {
 HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.3"></script>
+<script type="module" src="https://unpkg.com/senja@0.4"></script>
 
 <section data-senja="nacreous-cloud" style="background-color: #f6f6f4">
   <h1>Hello</h1>
