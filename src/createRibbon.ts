@@ -273,8 +273,9 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
 
     if (!renderer) {
       // Building on a lost context fails, and would mean the CSS fallback for
-      // good. Its "lost" then "restored" events come next: wait for them.
-      if (surface.gl.isContextLost()) return false;
+      // good. Its "lost" then "restored" events come next: wait for them. A
+      // surface lost while it built its programs has none until then.
+      if (surface.gl.isContextLost() || !surface.programs) return false;
       try {
         renderer = new RibbonRenderer(surface.gl, surface.programs, surface.hdr);
       } catch (error) {
@@ -389,8 +390,9 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   } catch (error) {
     if (!(error instanceof RendererError)) throw error;
   }
+  // A surface without programs is still lost: the restore builds them.
   if (surface) contextLost = surface.gl.isContextLost();
-  if (surface && !contextLost) {
+  if (surface?.programs && !contextLost) {
     try {
       renderer = new RibbonRenderer(surface.gl, surface.programs, surface.hdr);
     } catch (error) {

@@ -863,6 +863,71 @@ test("a context lost during the first build shows the CSS fallback, then builds 
   assert.equal(target.style.backgroundColor, "");
 });
 
+/** A page whose shared context goes as its first shader is created, while the programs build. */
+function loseContextDuringProgramBuild() {
+  const browser = installFakeBrowser();
+  const create = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "canvas" && browser.canvases.length === 1) {
+      const { gl } = element;
+      gl.createShader = () => {
+        gl.lost = true;
+        delete gl.createShader;
+        return null;
+      };
+    }
+    return element;
+  };
+  return browser;
+}
+
+test("a context lost while the shared programs build waits for the restore, then builds once", () => {
+  const textures = texturesOfOneRibbon();
+  const browser = loseContextDuringProgramBuild();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  const [canvas] = browser.canvases;
+  assert.equal(canvas.gl.lost, true, "precondition: the context went during the program build");
+  assert.equal(ribbon.getMetrics().renderer, "webgl2", "the ribbon waits for the restore");
+  assert.notEqual(target.style.backgroundImage, "", "the CSS fallback shows while the ribbon waits");
+  const late = browser.createTarget();
+  const lateRibbon = createRibbon({ target: late });
+  assert.equal(lateRibbon.getMetrics().renderer, "webgl2", "a ribbon created meanwhile waits too");
+  browser.advance(200);
+  assert.equal(copies(target), 0);
+
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  browser.advance(200);
+  for (const [block, instance] of [[target, ribbon], [late, lateRibbon]]) {
+    assert.equal(instance.getMetrics().renderer, "webgl2");
+    assert.equal(block.children.length, 1, "one canvas in the block");
+    assert.ok(copies(block) > 0);
+    assert.equal(block.style.backgroundImage, "", "the ribbon replaces the fallback");
+    assert.equal(block.style.backgroundColor, "");
+  }
+  assert.equal(canvas.gl.liveTextures, 2 * textures, "one renderer per ribbon");
+  assert.equal(browser.webglContexts, 1, "the same context, restored");
+});
+
+test("a context lost while the shared programs build falls back to CSS if the restore cannot build them", () => {
+  const browser = loseContextDuringProgramBuild();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target });
+  const [canvas] = browser.canvases;
+  canvas.dispatch("webglcontextlost");
+  canvas.gl.failSetup = true;
+  canvas.gl.lost = false;
+  canvas.dispatch("webglcontextrestored");
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(ribbonCanvasOf(target), undefined);
+  assert.notEqual(target.style.backgroundImage, "");
+  assert.equal(browser.pendingFrames(), 0);
+  assert.equal(canvas.gl.lost, true, "the dead context is freed");
+});
+
 test("a context lost again right after a restore does not send the ribbon to CSS", () => {
   const browser = installFakeBrowser();
   const target = browser.createTarget();

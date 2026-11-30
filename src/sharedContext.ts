@@ -3,8 +3,11 @@ import { createPrograms, RendererError, type Programs } from "./renderer.js";
 /** The one WebGL2 context of the page, and what was built on it. */
 export interface Surface {
   readonly gl: WebGL2RenderingContext;
-  /** Rebuilt after a context restore. */
-  programs: Programs;
+  /**
+   * Rebuilt after a context restore. Null when the context was lost while
+   * they were first built: they build at the restore.
+   */
+  programs: Programs | null;
   /** True when float render targets are enabled. Checked again after a restore. */
   hdr: boolean;
   /**
@@ -72,7 +75,9 @@ function notify(event: SurfaceEvent): void {
 /**
  * Takes a share of the page's WebGL2 context, creating it on the first call.
  * Returns null without WebGL2. Throws a RendererError when the programs do not
- * build, after freeing the context.
+ * build, after freeing the context. When the context was lost during that
+ * build, it returns the surface, lost and without programs: the restore
+ * builds them.
  */
 export function acquireSurface(): Surface | null {
   if (shared) {
@@ -87,12 +92,17 @@ export function acquireSurface(): Surface | null {
   const gl = canvas.getContext("webgl2", CONTEXT_OPTIONS);
   if (!gl) return null;
 
-  let built;
+  let built: Pick<Surface, "programs" | "hdr" | "maxSide">;
   try {
     built = build(gl);
   } catch (error) {
-    loseContext(gl);
-    throw error;
+    // A loss made the build fail, not the programs: its "lost" then
+    // "restored" events come next, and the restore builds them.
+    if (!(error instanceof RendererError && gl.isContextLost())) {
+      loseContext(gl);
+      throw error;
+    }
+    built = { programs: null, hdr: false, maxSide: MIN_GUARANTEED_SIDE };
   }
   const surface: Surface = { gl, canvas, ...built };
 
