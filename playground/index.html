@@ -285,6 +285,9 @@
   .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .field-head label, .field-head span { color: var(--text-2); font-weight: 500; }
   .field-head output { font: 500 var(--text-sm)/1 "Satoshi", system-ui, sans-serif; color: var(--text); }
+  .promo { margin: 0; padding: 4px 0; color: var(--text-3); font-size: var(--text-sm); line-height: var(--leading-sm); }
+  .promo a { color: var(--text-2); }
+  .promo a:hover, .promo a:focus-visible { color: var(--text); }
   .field small { display: block; margin-top: 4px; color: var(--text-3); font-size: var(--text-sm); line-height: var(--leading-sm); }
 
   /* Sliders: a hairline track, the filled part glows. */
@@ -633,6 +636,7 @@
       { key: "free0", label: "Color of one edge", color: true },
       { key: "free1", label: "Color of the other edge", color: true },
       { key: "iridescence", label: "Iridescence", step: 0.01 },
+      { key: "colorMix", label: "Color mix", step: 0.01, hint: "Mixes the colors from one thread to the next" },
       { key: "intensity", label: "Intensity", step: 0.01 },
       { key: "glow", label: "Glow", step: 0.01 },
     ] },
@@ -644,6 +648,10 @@
       { key: "grainSize", label: "Grain size", step: 0.1, unit: " px" },
     ] },
   ];
+
+  // The line drawn last in "Blur and grain". Change this one constant to
+  // promote another tool.
+  const PROMO = { text: "Want finer control over grain?", linkText: "Try Pardigon", after: ".", href: "https://pardigon.vercel.app" };
 
   // The saved list, kept in localStorage by saved.js. Some private modes throw
   // on the mere access to it: the store then keeps the list for the visit.
@@ -1106,6 +1114,14 @@
         inputs[spec.key] = input;
       }
       inner.append(field);
+    }
+    if (section.id === "camera") {
+      const promo = document.createElement("p");
+      promo.className = "promo";
+      const link = document.createElement("a");
+      link.href = PROMO.href; link.target = "_blank"; link.rel = "noopener"; link.textContent = PROMO.linkText;
+      promo.append(`${PROMO.text} `, link, PROMO.after);
+      inner.append(promo);
     }
     sectionsEl.append(head, body);
   }

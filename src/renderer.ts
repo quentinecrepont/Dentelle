@@ -223,6 +223,7 @@ export class RibbonRenderer {
     gl.uniform1f(u("uAperture"), s.aperture);
     gl.uniform1f(u("uIntensity"), s.intensity);
     gl.uniform1f(u("uIris"), s.iridescence);
+    gl.uniform1f(u("uColorMix"), s.colorMix);
     gl.uniform1f(u("uLineWidth"), s.lineWidth * dpr);
     gl.uniform1f(u("uTilt"), radians(s.tilt));
     gl.uniform1f(u("uTurn"), radians(s.turn));

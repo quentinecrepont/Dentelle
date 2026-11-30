@@ -40,6 +40,7 @@ const options: RibbonOptions = {
   endFade: 0.5,
   focusRange: 0.3,
   colorStops: ["#86a6dc", "#ffffff"],
+  colorMix: 0.5,
   respectReducedMotion: true,
 };
 

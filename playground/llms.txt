@@ -7,7 +7,7 @@ Senja is not on npm until its 0.2.0 release is published. The npm and script tag
 ## Install
 
 - npm: `npm install senja`
-- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.2"></script>`. The `@0.2` keeps a page on 0.2, which still gets fixes.
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.3"></script>`. The `@0.3` keeps a page on 0.3, which still gets fixes.
 - In a bundler, `import "senja/auto"` runs the `data-senja` scan, or call `autoInit()` after adding elements to the page.
 
 ## Quick start
@@ -26,7 +26,7 @@ if (target) {
 HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.2"></script>
+<script type="module" src="https://unpkg.com/senja@0.3"></script>
 
 <section data-senja="nacreous-cloud" style="background-color: #f6f6f4">
   <h1>Hello</h1>
@@ -108,6 +108,7 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 - `colorStops`: 2 to 6 hex colors, default `["#86a6dc", "#ffffff"]`. Colors along the ribbon, blended in OKLCH, or in OKLab next to a near-gray stop.
 - `palette`: `"custom"`, default `"custom"`. Reserved for a later version. Use `colorStops`.
 - `iridescence`: 0 to 1, default 0. Mixes in a rainbow sheen.
+- `colorMix`: 0 to 1, default 0. Mixes the colors from one thread to the next. 0 is the smooth gradient, 1 gives each thread its own color.
 - `intensity`: 0.1 to 3, default 1. Brightness of the threads.
 - `glow`: 0 to 2, default 0.7. Strength of the halo around the ribbon.
 - `response`: `"soft"` or `"punchy"`, default `"punchy"`. When highlights start rolling off toward white. `soft` starts earlier, `punchy` starts later and keeps more color.

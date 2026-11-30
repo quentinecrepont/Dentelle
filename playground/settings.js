@@ -42,6 +42,7 @@ export const RANGES = Object.freeze({
   blades: { min: 2, max: 9, integer: true },
   bladeRotation: { min: 0, max: 60 },
   iridescence: { min: 0, max: 1 },
+  colorMix: { min: 0, max: 1 },
   intensity: { min: 0.1, max: 3 },
   glow: { min: 0, max: 2 },
   blurRadius: { min: 0, max: 150 },

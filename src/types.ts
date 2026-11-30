@@ -36,6 +36,7 @@ export interface RibbonSettings {
   background: string;
   colorStops: readonly string[];
   iridescence: number;
+  colorMix: number;
   intensity: number;
   glow: number;
   response: RibbonResponse;

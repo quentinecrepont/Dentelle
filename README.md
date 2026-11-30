@@ -135,7 +135,7 @@ Set the block's CSS background to the preset's `background` color. Your text the
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.2"></script>
+<script type="module" src="https://unpkg.com/senja@0.3"></script>
 
 <section data-senja="nacreous-cloud">
   <h1>Hello</h1>
@@ -146,7 +146,7 @@ Every element with a `data-senja` attribute gets a ribbon when the script loads.
 
 A typo never breaks the page. An invalid value logs a `console.warn` that starts with `senja:`, and Senja skips that element.
 
-The `@0.2` in the URL keeps your page on 0.2. It still gets fixes, but a 0.3 release can't change it.
+The `@0.3` in the URL keeps your page on 0.3. It still gets fixes, but a 0.4 release can't change it.
 
 With a bundler, you can also `import "senja/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
@@ -244,6 +244,7 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 | `colorStops`  | 2 to 6 hex colors    | `["#86a6dc", "#ffffff"]` | Colors along the ribbon, blended in OKLCH, or in OKLab next to a near-gray stop.                                   |
 | `palette`     | `"custom"`           | `"custom"`               | Reserved for a later version. Use `colorStops`.                                                                    |
 | `iridescence` | 0 to 1               | 0                        | Mixes in a rainbow sheen that shifts along the ribbon and across its threads.                                      |
+| `colorMix`    | 0 to 1               | 0                        | Mixes the colors from one thread to the next: at 1, each thread takes its own color at a random place in `colorStops`.|
 | `intensity`   | 0.1 to 3             | 1                        | Brightness of the threads.                                                                                         |
 | `glow`        | 0 to 2               | 0.7                      | Strength of the halo around the ribbon.                                                                            |
 | `response`    | `"soft"`, `"punchy"` | `"punchy"`               | When highlights start rolling off toward white. `soft` starts earlier. `punchy` starts later and keeps more color. |
@@ -314,7 +315,7 @@ An invalid code throws `senja: invalid code`.
 
 A code keeps its meaning across releases. `s1.` codes are always read against Blue Hour as it is in 0.1, even if a later version tunes Blue Hour.
 
-A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. A code from 0.1 reads the same in 0.2: the added options take their defaults.
+A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. In the same way, a code that uses `colorMix`, added in 0.3, needs 0.3 or later. An older code reads the same in a later release: the added options take their defaults.
 
 ## Accessibility
 
@@ -364,7 +365,6 @@ It uses float render targets when the browser has them (`EXT_color_buffer_float`
 ## Next steps
 
 - **Physical Sky**: a live palette computed from the sun's position, with the same sky simulation as Afterglow.
-- **Colors across the threads**: mix the colors from one thread to the next, with some randomness, instead of running them from one edge to the other.
 
 ## Local development
 

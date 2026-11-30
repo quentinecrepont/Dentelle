@@ -20,6 +20,7 @@ uniform float uEndFade; // the share of each half that fades out
 uniform float uTilt, uTurn, uRoll, uDistance, uAperture, uFocusDepth, uFocusZone, uMaxCoc, uLineWidth;
 uniform int uMode, uThreads, uSegments;
 out float vDist, vSigma, vEnergy, vAcross, vAlong, vAngle, vCoc;
+flat out float vThreadRandom; // this thread's own place in the palette, 0 to 1
 
 const float FOCAL = ${float(FOCAL)}; // 1 / tan(20 deg): 40 deg vertical field
 const float FULL_LENGTH = ${float(FULL_LENGTH)}; // the longest ribbon, in block widths
@@ -27,6 +28,16 @@ const float REF_ASPECT = ${float(REF_ASPECT)}; // the 16:9 hero the presets were
 // Wide blocks (a footer band) would need a fish-eye field: the horizontal
 // field is capped at 75 deg by using a longer focal length instead.
 float focal() { return max(FOCAL, (uRes.x / uRes.y) / ${float(TAN_HALF_MAX_HFOV)}); }
+
+// A random value from 0 to 1 for each thread, from its index alone: it never
+// changes over time, and every device draws the same one. An integer hash
+// (PCG, after Jarzynski and Olano): a sine-based draw makes patterns on some
+// graphics cards.
+float threadRandom(int thread) {
+  uint v = uint(thread) * 747796405u + 2891336453u;
+  v = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
+  return float((v >> 22u) ^ v) / 4294967295.0;
+}
 
 vec3 ribbonPoint(float u, float across, float thread, out float angle) {
   float t = uTime * uSpeed;
@@ -71,6 +82,8 @@ vec4 project(vec3 v) {
 
 void main() {
   int thread = gl_InstanceID;
+  // Before any early return: every vertex of the thread carries the same value.
+  vThreadRandom = threadRandom(thread);
   float side = (gl_VertexID % 2 == 0) ? -1.0 : 1.0;
   float u = float(gl_VertexID / 2) / float(uSegments);
   float du = 1.0 / float(uSegments);
@@ -139,11 +152,13 @@ export const LINE_FRAG = `#version 300 es
 precision highp float;
 precision highp int;
 in float vDist, vSigma, vEnergy, vAcross, vAlong, vAngle, vCoc;
+flat in float vThreadRandom;
 layout(location = 0) out vec4 outSharp;
 layout(location = 1) out vec4 outSoft;
 layout(location = 2) out vec4 outBlurred;
 layout(location = 3) out vec4 outVeryBlurred;
 uniform float uIntensity, uIris, uTime;
+uniform float uColorMix; // 0: each thread at its place across the ribbon, 1: at its own random place
 uniform vec3 uLevels; // blur radius of layers 1, 2 and 3, in pixels
 uniform int uThreads;
 // Colors from one edge of the ribbon to the other, in OKLCH: L, C, h (radians).
@@ -195,7 +210,9 @@ void main() {
   float d = vDist / vSigma;
   float profile = exp(-0.5 * d * d);
   float s = vAcross * 0.5 + 0.5;
-  vec3 color = stopColor(s);
+  // Both places are in 0 to 1, so the mix stays inside the palette. At 0 it
+  // is s exactly. The iridescence keeps following the geometry: s.
+  vec3 color = stopColor(mix(s, vThreadRandom, uColorMix));
   color = mix(color, iridescent(vAlong * 0.6 + s * 0.25 + vAngle * 0.08 + uTime * 0.01), uIris);
   float share = 3.0 / pow(float(uThreads), 0.75);
   float a = profile * vEnergy * share * uIntensity;

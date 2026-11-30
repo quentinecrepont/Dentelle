@@ -84,6 +84,36 @@ test("the thread shader reads the length, the end fade and the sharp zone", () =
   }
 });
 
+test("passes the color mix to the threads", () => {
+  assert.equal(renderOnce(blueHour).gl.uniforms.uColorMix, 0);
+  assert.equal(renderOnce({ ...blueHour, colorMix: 0.5 }).gl.uniforms.uColorMix, 0.5);
+});
+
+test("each thread's random place in the palette comes from an integer hash of its index", () => {
+  // Like the grain, it is checked on the source: a sine hash makes patterns
+  // on some graphics cards, and SwiftShader would not show them.
+  installFakeBrowser();
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const sources = [];
+  gl.shaderSource = (shader, source) => sources.push(source);
+  createPrograms(gl);
+  const vertex = sources.find((source) => source.includes("ribbonPoint"));
+  const fragment = sources.find((source) => source.includes("stopColor"));
+  assert.match(fragment, /uniform float [^;]*\buColorMix\b/);
+  // One value per thread, the same at every vertex: flat, from the thread index only.
+  assert.match(vertex, /\bflat out float vThreadRandom;/);
+  assert.match(fragment, /\bflat in float vThreadRandom;/);
+  const hash = vertex.slice(vertex.indexOf("float threadRandom("), vertex.indexOf("\n}\n", vertex.indexOf("float threadRandom(")));
+  assert.match(hash, /\buint\b/);
+  assert.doesNotMatch(hash, /\bsin\(|uTime|gl_VertexID/);
+  const main = vertex.slice(vertex.indexOf("void main()"));
+  assert.match(main, /vThreadRandom = threadRandom\(thread\);/);
+  // Set before the early return, so that no vertex of the thread leaves it unset.
+  assert.ok(main.indexOf("vThreadRandom =") < main.indexOf("return;"));
+  // The color moves from the place across the ribbon toward the thread's own.
+  assert.match(fragment, /stopColor\(mix\(s, vThreadRandom, uColorMix\)\)/);
+});
+
 test("draws the output at the device-pixel size", () => {
   assert.deepEqual(renderOnce(blueHour, 2).gl.viewports.at(-1), [0, 0, 1600, 900]);
 });

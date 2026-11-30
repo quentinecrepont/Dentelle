@@ -10,10 +10,10 @@ const blueHour = () => startingSettings("blue-hour");
 const b64url = (text) => Buffer.from(text).toString("base64url");
 
 test("keys and ranges", () => {
-  assert.equal(KEYS.length, 37);
+  assert.equal(KEYS.length, 38);
   assert.equal(KEYS[0], "threads");
   assert.equal(KEYS.at(-1), "grainSize");
-  assert.equal(Object.keys(RANGES).length, 30);
+  assert.equal(Object.keys(RANGES).length, 31);
   assert.deepEqual(RANGES.threads, { min: 1, max: 200, integer: true });
   assert.deepEqual(RANGES.blurRadius, { min: 0, max: 150 });
   assert.deepEqual(RANGES.curvature, { min: -1, max: 1 });

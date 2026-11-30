@@ -467,7 +467,9 @@ test("a short code is read against the frozen s1 base", () => {
   const browser = installFakeBrowser();
   const ribbon = createRibbon({ target: browser.createTarget(), preset: "s1.eyJ0aHJlYWRzIjo5MH0" });
   // A code made by 0.1 has none of the options added since: they keep their defaults.
-  assert.deepEqual(ribbon.getSettings(), { ...S1_BASE, ribbonLength: 3, endFade: 0.24, focusRange: 0, threads: 90 });
+  assert.deepEqual(ribbon.getSettings(), {
+    ...S1_BASE, ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0, threads: 90,
+  });
 });
 
 test("length, end fade and sharp zone are clamped and checked like the other numbers", () => {

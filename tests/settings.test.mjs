@@ -51,6 +51,24 @@ test("length and end fade come after curvature, the sharp zone after focus", () 
   }
 });
 
+test("color mix has its range, and every preset keeps today's colors", () => {
+  assert.deepEqual(RANGES.colorMix, { min: 0, max: 1 });
+  for (const preset of Object.values(ribbonPresets)) assert.equal(preset.colorMix, 0);
+});
+
+test("color mix comes right after iridescence", () => {
+  for (const settings of [ribbonPresets["blue-hour"], resolveSettings({}, DEFAULT_SETTINGS)]) {
+    const keys = Object.keys(settings);
+    assert.equal(keys[keys.indexOf("iridescence") + 1], "colorMix");
+  }
+});
+
+test("color mix is clamped like the other numbers", () => {
+  assert.equal(resolveSettings({ colorMix: 2 }, DEFAULT_SETTINGS).colorMix, 1);
+  assert.equal(resolveSettings({ colorMix: -1 }, DEFAULT_SETTINGS).colorMix, 0);
+  assert.equal(resolveSettings({ colorMix: 0.5 }, DEFAULT_SETTINGS).colorMix, 0.5);
+});
+
 test("clamps numbers to their ranges", () => {
   const s = resolveSettings({ threads: 500, blurRadius: 400, tilt: -120 }, DEFAULT_SETTINGS);
   assert.equal(s.threads, 200);
@@ -68,6 +86,7 @@ test("rejects numbers that are not finite", () => {
   throwsType(() => resolveSettings({ twist: NaN }, DEFAULT_SETTINGS), "twist");
   throwsType(() => resolveSettings({ ribbonLength: Infinity }, DEFAULT_SETTINGS), "ribbonLength");
   throwsType(() => resolveSettings({ focusRange: NaN }, DEFAULT_SETTINGS), "focusRange");
+  throwsType(() => resolveSettings({ colorMix: NaN }, DEFAULT_SETTINGS), "colorMix");
 });
 
 test("rejects colors that are not hex", () => {

@@ -98,7 +98,7 @@ export function presetValue(settings) {
 /** @param {RibbonSettings} settings @param {string} block */
 export function htmlSnippet(settings, block) {
   return [
-    '<script type="module" src="https://unpkg.com/senja@0.2"></script>',
+    '<script type="module" src="https://unpkg.com/senja@0.3"></script>',
     "",
     `<${block} data-senja="${presetValue(settings)}" style="background-color: ${settings.background}">`,
     "  <!-- Your content -->",

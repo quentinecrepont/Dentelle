@@ -35,7 +35,7 @@ test("the README's code is 90 threads on the s1 base", () => {
 });
 
 test("options added after s1 have frozen defaults, which keep the look of 0.1", () => {
-  assert.deepEqual(S1_ADDED, { ribbonLength: 3, endFade: 0.24, focusRange: 0 });
+  assert.deepEqual(S1_ADDED, { ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0 });
   assert.ok(Object.isFrozen(S1_ADDED));
   assert.deepEqual(S1_SETTINGS, { ...S1_BASE, ...S1_ADDED });
   assert.ok(Object.isFrozen(S1_SETTINGS));
@@ -45,6 +45,16 @@ test("a code made by 0.1 reads the added options at their defaults", () => {
   const code = "s1.eyJ0aHJlYWRzIjo5MH0";
   assert.deepEqual(decodeSettings(code), { threads: 90 });
   assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), { ...S1_SETTINGS, threads: 90 });
+  assert.equal(resolveSettings(decodeSettings(code), S1_SETTINGS).colorMix, 0);
+});
+
+test("a code made by 0.2 reads the same, with color mix at its default", () => {
+  const code = "s1.eyJyaWJib25MZW5ndGgiOjEuMiwiZW5kRmFkZSI6MCwiZm9jdXNSYW5nZSI6MX0";
+  assert.deepEqual(decodeSettings(code), { ribbonLength: 1.2, endFade: 0, focusRange: 1 });
+  const settings = resolveSettings(decodeSettings(code), S1_SETTINGS);
+  assert.deepEqual(settings, { ...S1_SETTINGS, ribbonLength: 1.2, endFade: 0, focusRange: 1 });
+  assert.equal(settings.colorMix, 0);
+  assert.equal(encodeSettings(settings), code);
 });
 
 test("an option at its default never lands in a code", () => {
@@ -54,6 +64,7 @@ test("an option at its default never lands in a code", () => {
     decodeSettings(encodeSettings({ ...ribbonPresets["blue-hour"], endFade: 0, focusRange: 1 })),
     { endFade: 0, focusRange: 1 },
   );
+  assert.deepEqual(decodeSettings(encodeSettings({ ...ribbonPresets["blue-hour"], colorMix: 0.5 })), { colorMix: 0.5 });
 });
 
 test("round-trips every preset", () => {
@@ -62,7 +73,7 @@ test("round-trips every preset", () => {
     assert.ok(isShortCode(code));
     assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), p);
   }
-  const shorter = { ...ribbonPresets.afterglow, ribbonLength: 0.6, endFade: 1, focusRange: 0.5 };
+  const shorter = { ...ribbonPresets.afterglow, ribbonLength: 0.6, endFade: 1, focusRange: 0.5, colorMix: 0.5 };
   assert.deepEqual(resolveSettings(decodeSettings(encodeSettings(shorter)), S1_SETTINGS), shorter);
 });
 

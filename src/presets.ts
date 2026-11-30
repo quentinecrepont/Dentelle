@@ -13,7 +13,7 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       tilt: 0, turn: 0, roll: 0, distance: 1, height: 0.62,
       aperture: 0.15, focus: 0, focusRange: 0, blades: 2, bladeRotation: 0,
       palette: "custom", background: "#121315", colorStops: ["#86a6dc", "#ffffff"],
-      iridescence: 0, intensity: 1, glow: 0.7, response: "punchy",
+      iridescence: 0, colorMix: 0, intensity: 1, glow: 0.7, response: "punchy",
       blur: "none", blurRadius: 14, bokehBoost: 0.6, grain: 0, grainSize: 1.3,
     }),
     "nacreous-cloud": freeze({
@@ -23,7 +23,7 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       tilt: 35, turn: 0, roll: 0, distance: 1, height: 0.6,
       aperture: 0.45, focus: 0, focusRange: 0, blades: 2, bladeRotation: 0,
       palette: "custom", background: "#f6f6f4", colorStops: ["#8fb8ff", "#ff9fc6"],
-      iridescence: 0.85, intensity: 1, glow: 0.9, response: "punchy",
+      iridescence: 0.85, colorMix: 0, intensity: 1, glow: 0.9, response: "punchy",
       blur: "none", blurRadius: 10, bokehBoost: 0.4, grain: 0, grainSize: 1.3,
     }),
     afterglow: freeze({
@@ -33,7 +33,7 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       tilt: 0, turn: 0, roll: 0, distance: 1, height: 0.64,
       aperture: 0, focus: 0, focusRange: 0, blades: 2, bladeRotation: 0,
       palette: "custom", background: "#070a14", colorStops: AFTERGLOW_STOPS,
-      iridescence: 0, intensity: 1.3, glow: 1.4, response: "punchy",
+      iridescence: 0, colorMix: 0, intensity: 1.3, glow: 1.4, response: "punchy",
       blur: "none", blurRadius: 10, bokehBoost: 0.5, grain: 0, grainSize: 1.5,
     }),
   });
