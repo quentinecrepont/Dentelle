@@ -10,6 +10,7 @@ export const VERSION = "0.4.0";
 
 export { autoInit, createRibbon, decodeSettings, encodeSettings, isWebGL2Supported, ribbonPresets };
 export type {
+  RibbonAttachment,
   RibbonBlur,
   RibbonInstance,
   RibbonMetrics,

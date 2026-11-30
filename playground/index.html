@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senja playground</title>
-<meta name="description" content="Senja draws an animated ribbon of light behind a website block. Tune its shape, motion, lens and grain live, on a header, a section or a footer.">
+<meta name="description" content="Senja draws an animated ribbon of light behind a website block. Tune its shape, motion, lens and grain live, on a header, a section, a footer or the whole page.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
@@ -59,6 +59,23 @@
     background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.05));
     box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.05);
   }
+  /* With Page, the page's Background choice, in the panel's segmented style.
+     It takes a line under the buttons, or where the stage is wide enough,
+     hangs on their right: either way the buttons never move. */
+  .stage-bar { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .attachment { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .attachment[hidden] { display: none; }
+  .attachment > span { color: var(--text-2); font-weight: 500; }
+  .attachment .segmented { margin-top: 0; }
+  .attachment .segmented button { flex: none; padding: 7px 12px; }
+  @media (min-width: 1400px) {
+    .attachment { position: absolute; top: 0; bottom: 0; left: calc(100% + 20px); }
+  }
+  /* On a line of its own, the choice's row comes out of the screen's height,
+     so the screen still fits the window. */
+  @media (min-width: 1001px) and (max-width: 1399px) {
+    .stage:has(.attachment:not([hidden])) .page { width: min(100%, calc((100vh - 146px) * 16 / 9)); }
+  }
 
   /* The screen: a browser viewport showing one of three page contexts.
      Sizes follow the screen's width (container units), so every context keeps
@@ -83,14 +100,14 @@
   .page[data-theme="light"] .cta { background: #141414; color: #fff; }
   .logo { width: 1.9cqw; height: 1.9cqw; border-radius: .5cqw; background: currentColor; opacity: .9; }
 
-  /* Header: the hero, as before. */
-  .ctx-header .content { padding: 5.5cqw 7cqw; }
-  .ctx-header .nav { display: flex; gap: 1.2cqw; align-items: center; margin-bottom: 7cqw; }
-  .ctx-header .nav .bar { width: 4cqw; }
-  .ctx-header h2 { margin: 0 0 1.6cqw; font-size: 3.6cqw; line-height: 1.06; font-weight: 500; letter-spacing: -0.02em; max-width: 13ch; }
-  .ctx-header .foot { position: absolute; left: 7cqw; right: 7cqw; bottom: 5cqw; display: flex; gap: 6cqw; }
-  .ctx-header .foot div { display: grid; gap: .6cqw; }
-  .ctx-header .foot .bar { width: 6cqw; }
+  /* Header: the hero, as before. The Page context's hero is the same. */
+  .ctx-header .content, .ctx-page .hero { padding: 5.5cqw 7cqw; }
+  :is(.ctx-header, .ctx-page) .nav { display: flex; gap: 1.2cqw; align-items: center; margin-bottom: 7cqw; }
+  :is(.ctx-header, .ctx-page) .nav .bar { width: 4cqw; }
+  :is(.ctx-header, .ctx-page) h2 { margin: 0 0 1.6cqw; font-size: 3.6cqw; line-height: 1.06; font-weight: 500; letter-spacing: -0.02em; max-width: 13ch; }
+  :is(.ctx-header, .ctx-page) .foot { position: absolute; left: 7cqw; right: 7cqw; bottom: 5cqw; display: flex; gap: 6cqw; }
+  :is(.ctx-header, .ctx-page) .foot div { display: grid; gap: .6cqw; }
+  :is(.ctx-header, .ctx-page) .foot .bar { width: 6cqw; }
 
   /* Section: the middle section carries the script; the ones above and below
      are cut by the screen and only give context. */
@@ -103,24 +120,45 @@
   .page .tile .bar:first-child { width: 60%; opacity: .35; }
   .page .tile .bar:last-child { width: 85%; }
   .ctx-section .block .content { padding: 4.5cqw 7cqw; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
-  .ctx-section h3 { margin: 0 0 1.2cqw; font-size: 3cqw; line-height: 1.08; font-weight: 500; letter-spacing: -0.02em; max-width: 16ch; }
-  .ctx-section p { margin: 0 0 2cqw; font-size: 1.2cqw; line-height: 1.5; max-width: 42ch; opacity: .72; }
+  :is(.ctx-section, .ctx-page) h3 { margin: 0 0 1.2cqw; font-size: 3cqw; line-height: 1.08; font-weight: 500; letter-spacing: -0.02em; max-width: 16ch; }
+  :is(.ctx-section, .ctx-page) p { margin: 0 0 2cqw; font-size: 1.2cqw; line-height: 1.5; max-width: 42ch; opacity: .72; }
   .ctx-section .support.bottom > div { padding-top: 2.6cqw; width: 100%; }
-  .ctx-section .support.bottom h4 { margin: 0 0 1.4cqw; font-size: 1.8cqw; font-weight: 500; letter-spacing: -0.01em; }
+  :is(.ctx-section .support.bottom, .ctx-page) h4 { margin: 0 0 1.4cqw; font-size: 1.8cqw; font-weight: 500; letter-spacing: -0.01em; }
   .logos { display: flex; gap: 4cqw; opacity: .45; }
   .logos .bar { width: 7cqw; height: 1.2cqw; }
 
   /* Footer: the end of a page, then the footer carrying the script. */
   .ctx-footer .support.top { flex: 0 0 40%; align-items: flex-end; }
   .ctx-footer .support.top > div { padding-bottom: 4cqw; width: 100%; }
-  .ctx-footer .support.top h3 { margin: 0 0 1.4cqw; font-size: 2.8cqw; font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; max-width: 26ch; }
-  .ctx-footer .block .content { padding: 4cqw 7cqw 2.6cqw; display: flex; flex-direction: column; }
+  :is(.ctx-footer .support.top, .ctx-page .page-cta) h3 { margin: 0 0 1.4cqw; font-size: 2.8cqw; font-weight: 500; letter-spacing: -0.02em; line-height: 1.08; max-width: 26ch; }
+  :is(.ctx-footer .block .content, .ctx-page .page-footer) { padding: 4cqw 7cqw 2.6cqw; display: flex; flex-direction: column; }
   .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 3cqw; flex: 1; }
   .brand-col strong { display: flex; align-items: center; gap: .8cqw; font-size: 1.5cqw; font-weight: 700; margin-bottom: .8cqw; }
   .brand-col span { display: block; font-size: 1.1cqw; line-height: 1.5; opacity: .6; }
   .footer-grid h5 { margin: 0 0 1cqw; font-size: 1.05cqw; font-weight: 700; }
   .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7cqw; font-size: 1.05cqw; opacity: .62; }
   .legal { display: flex; justify-content: space-between; font-size: .95cqw; opacity: .5; padding-top: 1.6cqw; border-top: 1px solid var(--rule); }
+
+  /* Page: a long page made of the pieces above, scrolling inside the screen,
+     on the ribbon's background like a <body>. The library's page mode reads
+     the real window, so the ribbon goes on a block that plays its layer: one
+     screen high (100cqh, the screen being a size container here), first in
+     the page and taking no room in it. "scroll": it sits at the top and
+     leaves with the content. "fixed": sticky, it stays behind while the
+     content scrolls over it; .page-flow, as tall as the page, gives it the
+     room to. The hero stops a little short of a screen, so the next section
+     shows and the page reads as one that scrolls. */
+  .ctx-page { overflow-y: auto; overscroll-behavior: contain; container-type: size; scrollbar-width: thin; }
+  .ctx-page.active { display: block; }
+  .ctx-page:focus-visible { outline-offset: -2px; }
+  .page[data-theme="dark"] .ctx-page { scrollbar-color: rgba(255,255,255,.2) transparent; }
+  .page[data-theme="light"] .ctx-page { scrollbar-color: rgba(0,0,0,.2) transparent; }
+  .ctx-page .block { height: 100cqh; margin-bottom: -100cqh; }
+  .ctx-page[data-attachment="fixed"] .block { position: sticky; top: 0; }
+  .page-body { position: relative; } /* drawn over the layer */
+  .ctx-page .hero { position: relative; min-height: 84cqh; }
+  .page-section { padding: 5cqw 7cqw; border-top: 1px solid var(--rule); }
+  .ctx-page .legal { margin-top: 3cqw; }
 
   /* --- Panel ------------------------------------------------------------------- */
   .panel {
@@ -368,6 +406,7 @@
     .item { padding: 12px 10px; }
     .field { margin-bottom: 16px; }
     .segmented button { padding: 9px 4px; }
+    .attachment .segmented button { padding: 9px 12px; }
     input[type="range"] { height: 30px; }
     input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; }
     input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; }
@@ -389,33 +428,35 @@
     .logo { width: 20px; height: 20px; border-radius: 6px; }
     .bar { height: 4px; border-radius: 4px; }
 
-    .ctx-header .content { padding: 18px 20px; }
-    .ctx-header .nav { margin-bottom: 26px; gap: 8px; }
-    .ctx-header .nav .bar { width: 22px; }
-    .ctx-header .nav .bar:first-of-type { margin-left: auto; }
-    .ctx-header .nav .bar:nth-of-type(n + 2) { display: none; }
-    .ctx-header h2 { margin-bottom: 14px; font-size: 30px; max-width: 11ch; }
-    .ctx-header .foot { left: 20px; right: 20px; bottom: 18px; gap: 28px; }
-    .ctx-header .foot div { gap: 6px; }
-    .ctx-header .foot div:nth-child(3) { display: none; }
-    .ctx-header .foot .bar { width: 52px; }
+    .ctx-header .content, .ctx-page .hero { padding: 18px 20px; }
+    :is(.ctx-header, .ctx-page) .nav { margin-bottom: 26px; gap: 8px; }
+    :is(.ctx-header, .ctx-page) .nav .bar { width: 22px; }
+    :is(.ctx-header, .ctx-page) .nav .bar:first-of-type { margin-left: auto; }
+    :is(.ctx-header, .ctx-page) .nav .bar:nth-of-type(n + 2) { display: none; }
+    :is(.ctx-header, .ctx-page) h2 { margin-bottom: 14px; font-size: 30px; max-width: 11ch; }
+    :is(.ctx-header, .ctx-page) .foot { left: 20px; right: 20px; bottom: 18px; gap: 28px; }
+    :is(.ctx-header, .ctx-page) .foot div { gap: 6px; }
+    :is(.ctx-header, .ctx-page) .foot div:nth-child(3) { display: none; }
+    :is(.ctx-header, .ctx-page) .foot .bar { width: 52px; }
 
     .ctx-section .support.top, .ctx-section .support.bottom { flex-basis: 17%; }
     .support { padding: 0 20px; }
     .page .tiles { gap: 8px; padding-bottom: 12px; }
     .page .tile { height: 72px; border-radius: 10px; gap: 6px; padding: 10px; }
     .ctx-section .block .content { padding: 16px 20px; }
-    .ctx-section h3 { margin-bottom: 8px; font-size: 23px; max-width: 14ch; }
-    .ctx-section p { margin-bottom: 14px; font-size: 13.5px; max-width: 32ch; }
+    :is(.ctx-section, .ctx-page) h3 { margin-bottom: 8px; font-size: 23px; max-width: 14ch; }
+    :is(.ctx-section, .ctx-page) p { margin-bottom: 14px; font-size: 13.5px; max-width: 32ch; }
     .ctx-section .support.bottom > div { padding-top: 12px; }
-    .ctx-section .support.bottom h4 { margin-bottom: 8px; font-size: 14px; }
+    :is(.ctx-section .support.bottom, .ctx-page) h4 { margin-bottom: 8px; font-size: 14px; }
     .logos { gap: 16px; }
     .logos .bar { width: 40px; height: 8px; }
 
     .ctx-footer .support.top { flex-basis: 38%; }
     .ctx-footer .support.top > div { padding-bottom: 16px; }
-    .ctx-footer .support.top h3 { margin-bottom: 12px; font-size: 22px; max-width: 16ch; }
-    .ctx-footer .block .content { padding: 16px 20px 12px; }
+    :is(.ctx-footer .support.top, .ctx-page .page-cta) h3 { margin-bottom: 12px; font-size: 22px; max-width: 16ch; }
+    :is(.ctx-footer .block .content, .ctx-page .page-footer) { padding: 16px 20px 12px; }
+    .page-section { padding: 20px; }
+    .ctx-page .legal { margin-top: 14px; }
     .footer-grid { grid-template-columns: repeat(3, 1fr); gap: 10px 14px; align-content: start; }
     .brand-col { grid-column: 1 / -1; }
     .brand-col strong { gap: 8px; margin-bottom: 0; font-size: 15px; }
@@ -429,10 +470,20 @@
 <body>
 <div class="app">
   <main class="stage">
-    <div class="blocks" role="group" aria-label="Block that receives the script">
-      <button type="button" data-block="header">Header</button>
-      <button type="button" data-block="section">Section</button>
-      <button type="button" data-block="footer">Footer</button>
+    <div class="stage-bar">
+      <div class="blocks" role="group" aria-label="Block that receives the script">
+        <button type="button" data-block="header">Header</button>
+        <button type="button" data-block="section">Section</button>
+        <button type="button" data-block="footer">Footer</button>
+        <button type="button" data-block="page">Page</button>
+      </div>
+      <div class="attachment" id="attachment" hidden>
+        <span aria-hidden="true">Background</span>
+        <div class="segmented" role="group" aria-label="Page background">
+          <button type="button" data-attachment="scroll">Scrolls with the page</button>
+          <button type="button" data-attachment="fixed">Fixed</button>
+        </div>
+      </div>
     </div>
     <div class="page" id="page" data-theme="dark">
       <div class="ctx ctx-header" data-ctx="header">
@@ -487,6 +538,46 @@
             <div class="legal"><span>© 2026 Halvlys</span><span>Legal notice</span></div>
           </div>
         </footer>
+      </div>
+
+      <div class="ctx ctx-page" data-ctx="page" tabindex="0" role="region" aria-label="Page preview">
+        <div class="page-flow">
+          <div class="block"></div>
+          <div class="page-body">
+            <header class="hero">
+              <div class="nav"><div class="logo"></div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
+              <h2>Light that feels like you.</h2>
+              <span class="cta">Start a project</span>
+              <div class="foot"><div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div><div><span class="bar"></span><span class="bar"></span></div><div><span class="bar"></span><span class="bar"></span><span class="bar"></span></div></div>
+            </header>
+            <section class="page-section">
+              <h3>Backgrounds that breathe with the page.</h3>
+              <p>One ribbon of light behind the whole page, and every section stays readable over it.</p>
+              <div class="tiles">
+                <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+                <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+                <div class="tile"><span class="bar"></span><span class="bar"></span></div>
+              </div>
+            </section>
+            <section class="page-section">
+              <h4>Trusted by</h4>
+              <div class="logos"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
+            </section>
+            <section class="page-section page-cta">
+              <h3>Have a project in mind? Let's talk.</h3>
+              <span class="cta">Write to us</span>
+            </section>
+            <footer class="page-section page-footer">
+              <div class="footer-grid">
+                <div class="brand-col"><strong><span class="logo"></span>Halvlys</strong><span>A light studio for the web.<br>Tokyo and Oslo.</span></div>
+                <div><h5>Studio</h5><ul><li>Our story</li><li>Approach</li><li>Team</li></ul></div>
+                <div><h5>Services</h5><ul><li>Identity</li><li>Websites</li><li>Motion</li></ul></div>
+                <div><h5>Resources</h5><ul><li>Work</li><li>Journal</li><li>Contact</li></ul></div>
+              </div>
+              <div class="legal"><span>© 2026 Halvlys</span><span>Legal notice</span></div>
+            </footer>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -1171,12 +1262,13 @@
   const field = (key) => inputs[key].closest(".field");
 
   // The page follows the ribbon's background: dark or light mock content, and
-  // the color of each block. Only the color: without WebGL2, the library draws
-  // its gradient as the block's background image.
+  // the color of each block and of the Page context, as on a <body>. Only the
+  // color: without WebGL2, the library draws its gradient as the block's
+  // background image.
   function renderBackground() {
     const { background } = current().settings;
     page.dataset.theme = luminance(background) > 0.4 ? "light" : "dark";
-    for (const b of page.querySelectorAll(".block")) b.style.backgroundColor = background;
+    for (const b of page.querySelectorAll(".block, .ctx-page")) b.style.backgroundColor = background;
   }
 
   function sync() {
@@ -1194,6 +1286,7 @@
       }
     }
     renderBackground();
+    renderAttachment();
     field("free0").classList.toggle("muted", values.colorMode === "afterglow");
     field("free1").classList.toggle("muted", values.colorMode === "afterglow");
     field("blurRadius").classList.toggle("muted", values.blur === "none");
@@ -1271,6 +1364,7 @@
   let ribbon = null;
   function renderBlock() {
     for (const ctx of page.querySelectorAll(".ctx")) ctx.classList.toggle("active", ctx.dataset.ctx === block);
+    renderAttachment();
     const target = page.querySelector(`.ctx[data-ctx="${block}"] .block`);
     if (ribbon?.target !== target) {
       // The new ribbon comes before the old one goes, so the page's WebGL
@@ -1287,6 +1381,20 @@
   for (const b of document.querySelectorAll(".blocks button")) {
     b.addEventListener("click", () => { block = b.dataset.block; dropNotice(); renderBlock(); });
   }
+
+  // The page's background, the selected entry's `attachment` setting: chosen
+  // next to the preview buttons while Page shows, and shown by the Page
+  // context's layer (see .ctx-page). On a block, the library ignores it.
+  const pageCtx = page.querySelector('.ctx[data-ctx="page"]');
+  const attachmentEl = document.getElementById("attachment");
+  const attachmentButtons = [...attachmentEl.querySelectorAll("button")];
+  function renderAttachment() {
+    const { attachment } = current().settings;
+    attachmentEl.hidden = block !== "page";
+    pageCtx.dataset.attachment = attachment;
+    for (const b of attachmentButtons) b.setAttribute("aria-pressed", String(b.dataset.attachment === attachment));
+  }
+  for (const b of attachmentButtons) b.addEventListener("click", () => change("attachment", b.dataset.attachment));
 
   // --- Export --------------------------------------------------------------------
   // The dialog gives what is on screen, unsaved changes included, for the

@@ -468,7 +468,7 @@ test("a short code is read against the frozen s1 base", () => {
   const ribbon = createRibbon({ target: browser.createTarget(), preset: "s1.eyJ0aHJlYWRzIjo5MH0" });
   // A code made by 0.1 has none of the options added since: they keep their defaults.
   assert.deepEqual(ribbon.getSettings(), {
-    ...S1_BASE, ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0, threads: 90,
+    ...S1_BASE, ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0, attachment: "scroll", threads: 90,
   });
 });
 
@@ -995,4 +995,219 @@ test("a ribbon that comes back on screen waits for a context lost before its eve
   const before = copies(target);
   browser.advance(100);
   assert.ok(copies(target) > before);
+});
+
+// A ribbon on the whole page: no target, <body> or <html>. It draws in a layer
+// of its own, first in <body>, the size of the screen.
+
+/** The first child of <body>: where a ribbon on the whole page puts its layer. */
+const pageLayer = (browser) => browser.document.body.children[0];
+
+const layerPlacement = (layer) => {
+  const { position, top, right, bottom, left, width, height } = layer.style;
+  return { position, top, right, bottom, left, width, height };
+};
+
+/** At the top of the page, one window high (the fake window is 800 px high). */
+const SCROLLING = { position: "absolute", top: "0", right: "", bottom: "", left: "0", width: "100%", height: "800px" };
+const FIXED = { position: "fixed", top: "0", right: "0", bottom: "0", left: "0", width: "auto", height: "auto" };
+
+test("a ribbon without a target draws in a layer of its own, first in the body, one screen high", () => {
+  const browser = installFakeBrowser();
+  const { body } = browser.document;
+  const content = browser.createTarget();
+  body.appendChild(content);
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  assert.deepEqual(body.children, [layer, content]);
+  assert.equal(ribbon.target, body);
+  assert.ok(ribbonCanvasOf(layer), "the canvas is in the layer");
+  assert.deepEqual(layerPlacement(layer), SCROLLING);
+  assert.equal(layer.style.zIndex, "-1");
+  assert.equal(layer.style.pointerEvents, "none");
+  assert.equal(layer.attributes["aria-hidden"], "true");
+  assert.equal(body.style.isolation, "isolate", "the layer stays behind the content");
+  assert.equal(body.style.position, "", "the layer starts at the top of the page");
+  browser.advance(200);
+  assert.ok(copies(layer) > 0);
+});
+
+test("document.body and document.documentElement as target put the ribbon on the whole page too", () => {
+  for (const pick of [(page) => page.body, (page) => page.documentElement]) {
+    const browser = installFakeBrowser();
+    const target = pick(browser.document);
+    const ribbon = createRibbon({ target });
+    assert.equal(ribbon.target, target);
+    const layer = pageLayer(browser);
+    assert.ok(ribbonCanvasOf(layer));
+    assert.deepEqual(layerPlacement(layer), SCROLLING);
+    assert.equal(browser.document.documentElement.children.length, 0);
+    assert.equal(browser.document.documentElement.style.isolation, "");
+    for (const each of created.splice(0)) each.destroy();
+  }
+});
+
+test("attachment fixed keeps the layer on the screen, behind the content", () => {
+  const browser = installFakeBrowser();
+  createRibbon({ attachment: "fixed" });
+  const layer = pageLayer(browser);
+  assert.deepEqual(layerPlacement(layer), FIXED);
+  assert.equal(layer.style.zIndex, "-1");
+  assert.ok(ribbonCanvasOf(layer));
+  assert.equal(browser.document.body.style.isolation, "isolate");
+});
+
+test("the scrolling layer follows the window's height, and draws at the new size", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  ribbon.pause();
+  const before = copies(layer);
+  browser.window.innerHeight = 700;
+  browser.window.dispatch("resize");
+  assert.equal(layer.style.height, "700px");
+  assert.equal(copies(layer), before + 1);
+});
+
+test("the scrolling layer follows a phone's toolbar through visualViewport", () => {
+  const browser = installFakeBrowser();
+  const viewport = browser.useVisualViewport();
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  ribbon.pause();
+  const before = copies(layer);
+  browser.window.innerHeight = 740; // the toolbar comes back
+  viewport.resize();
+  assert.equal(layer.style.height, "740px");
+  assert.equal(copies(layer), before + 1);
+  viewport.resize(); // a pinch zoom: the window keeps its height
+  assert.equal(layer.style.height, "740px");
+  assert.equal(copies(layer), before + 1, "nothing to redraw");
+});
+
+test("the scrolling layer keeps its height during a pinch zoom", () => {
+  const browser = installFakeBrowser();
+  const viewport = browser.useVisualViewport();
+  createRibbon();
+  const layer = pageLayer(browser);
+  viewport.scale = 2;
+  browser.window.innerHeight = 400;
+  browser.window.dispatch("resize");
+  viewport.resize();
+  assert.equal(layer.style.height, "800px");
+  viewport.scale = 1;
+  browser.window.innerHeight = 700;
+  browser.window.dispatch("resize");
+  assert.equal(layer.style.height, "700px");
+});
+
+test("the scrolling layer pauses once it leaves the screen", () => {
+  const browser = installFakeBrowser();
+  const screen = browser.useIntersectionObserver();
+  createRibbon();
+  const layer = pageLayer(browser);
+  assert.deepEqual(screen.observed(), [layer]);
+  browser.advance(100);
+  screen.show(false);
+  assert.equal(browser.pendingFrames(), 0);
+  screen.show(true);
+  assert.equal(browser.pendingFrames(), 1);
+});
+
+test("update moves the layer between scroll and fixed", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  const canvas = ribbonCanvasOf(layer);
+  ribbon.update({ attachment: "fixed" });
+  assert.equal(pageLayer(browser), layer);
+  assert.equal(ribbonCanvasOf(layer), canvas);
+  assert.deepEqual(layerPlacement(layer), FIXED);
+  browser.window.innerHeight = 500;
+  browser.window.dispatch("resize");
+  assert.equal(layer.style.height, "auto", "a fixed layer takes the screen's size from CSS");
+  ribbon.update({ attachment: "scroll" });
+  assert.deepEqual(layerPlacement(layer), { ...SCROLLING, height: "500px" });
+  ribbon.update({ attachment: "fixed" });
+  // A preset holds every setting, attachment included.
+  ribbon.update({ preset: "afterglow" });
+  assert.equal(ribbon.getSettings().attachment, "scroll");
+  assert.equal(layer.style.position, "absolute");
+  assert.throws(() => ribbon.update({ attachment: "sticky" }), TypeError);
+  assert.equal(layer.style.position, "absolute");
+});
+
+test("destroy removes the layer and puts the page back as it was", () => {
+  const browser = installFakeBrowser();
+  const viewport = browser.useVisualViewport();
+  const { body } = browser.document;
+  body.style.isolation = "auto";
+  const content = browser.createTarget();
+  body.appendChild(content);
+  const listeners = browser.window.listenerCount();
+  const ribbon = createRibbon({ attachment: "fixed" });
+  browser.advance(100);
+  ribbon.destroy();
+  assert.deepEqual(body.children, [content]);
+  assert.equal(body.style.isolation, "auto");
+  assert.equal(body.style.position, "");
+  assert.equal(browser.window.listenerCount(), listeners);
+  assert.equal(viewport.listenerCount(), 0);
+  assert.equal(browser.pendingFrames(), 0);
+});
+
+test("a block keeps its own size and place, whatever the attachment", () => {
+  const browser = installFakeBrowser();
+  const target = browser.createTarget();
+  const ribbon = createRibbon({ target, attachment: "fixed" });
+  assert.equal(ribbon.getSettings().attachment, "fixed");
+  assert.equal(browser.document.body.children.length, 0);
+  assert.equal(target.children[0], ribbonCanvasOf(target));
+  assert.equal(target.style.position, "relative");
+  assert.equal(browser.document.body.style.isolation, "");
+});
+
+test("an invalid attachment throws before the page is touched", () => {
+  const browser = installFakeBrowser();
+  assert.throws(
+    () => createRibbon({ attachment: "sticky" }),
+    /^TypeError: senja: "attachment" must be one of "scroll", "fixed" \(sticky\)$/,
+  );
+  assert.equal(browser.document.body.children.length, 0);
+  assert.equal(browser.document.body.style.isolation, "");
+  assert.equal(browser.webglContexts, 0);
+});
+
+test("without WebGL2, the page's layer shows the CSS fallback", () => {
+  const browser = installFakeBrowser();
+  browser.setWebGL2Available(false);
+  const { body } = browser.document;
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(ribbonCanvasOf(layer), undefined);
+  assert.notEqual(layer.style.backgroundImage, "");
+  assert.equal(body.style.backgroundImage, "");
+  assert.deepEqual(layerPlacement(layer), SCROLLING);
+  ribbon.update({ attachment: "fixed" });
+  assert.deepEqual(layerPlacement(layer), FIXED);
+  ribbon.destroy();
+  assert.equal(body.children.length, 0);
+  assert.equal(body.style.isolation, "");
+});
+
+test("a page's layer stays in place when a failed restore sends the ribbon to CSS", () => {
+  const browser = installFakeBrowser();
+  const ribbon = createRibbon();
+  const layer = pageLayer(browser);
+  const gl = browser.canvases[0].gl;
+  browser.canvases[0].dispatch("webglcontextlost");
+  gl.failSetup = true;
+  browser.canvases[0].dispatch("webglcontextrestored");
+  assert.equal(ribbon.getMetrics().renderer, "css");
+  assert.equal(pageLayer(browser), layer);
+  assert.equal(ribbonCanvasOf(layer), undefined);
+  assert.notEqual(layer.style.backgroundImage, "");
+  assert.deepEqual(layerPlacement(layer), SCROLLING);
+  assert.equal(browser.document.body.style.isolation, "isolate");
 });

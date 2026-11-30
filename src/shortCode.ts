@@ -3,7 +3,7 @@ import type { RibbonSettings } from "./types.js";
 const PREFIX = "s1.";
 
 /** Options added after the s1 format shipped: S1_BASE does not hold them. */
-type AddedKey = "ribbonLength" | "endFade" | "focusRange" | "colorMix";
+type AddedKey = "ribbonLength" | "endFade" | "focusRange" | "colorMix" | "attachment";
 
 /**
  * What an s1 code is read against: it stores only the settings that differ
@@ -31,6 +31,7 @@ export const S1_BASE: Readonly<Omit<RibbonSettings, AddedKey>> = Object.freeze({
 export const S1_ADDED: Readonly<Pick<RibbonSettings, AddedKey>> = Object.freeze({
   ribbonLength: 3, endFade: 0.24, focusRange: 0, // 0.2
   colorMix: 0, // 0.3
+  attachment: "scroll", // 0.5
 });
 
 /** Every setting an s1 code is read against. */

@@ -1,13 +1,13 @@
 # Senja
 
-> Senja 0.4.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer). A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.2 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
+> Senja 0.4.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer) or behind the whole page. A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.2 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/senja
 
 Senja is not on npm until its 0.4.0 release is published. The npm and script tag snippets below work once it is.
 
 ## Install
 
 - npm: `npm install senja`
-- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.4"></script>`. The `@0.4` keeps a page on 0.4, which still gets fixes.
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/senja@0.5"></script>`. The `@0.5` keeps a page on 0.5, which still gets fixes.
 - In a bundler, `import "senja/auto"` runs the `data-senja` scan, or call `autoInit()` after adding elements to the page.
 
 ## Quick start
@@ -26,7 +26,7 @@ if (target) {
 HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.4"></script>
+<script type="module" src="https://unpkg.com/senja@0.5"></script>
 
 <section data-senja="nacreous-cloud" style="background-color: #f6f6f4">
   <h1>Hello</h1>
@@ -38,7 +38,8 @@ Every element with a `data-senja` attribute gets a ribbon when the script loads.
 Notes:
 - The ribbon fills the target and sits behind its content. Senja sets `isolation: isolate` on the target, and `position: relative` when the target is static. `destroy()` puts both back.
 - The canvas is the target's first child.
-- Give Senja a block, not a whole long page. A very tall target renders at a lower resolution.
+- On the whole page (no `target`, `target: document.body`, or `data-senja` on `<body>`), the ribbon is one screen high, in a layer Senja adds as the first child of `<body>`. With `attachment: "scroll"` (the default) it scrolls away with the content, with `"fixed"` it stays behind the content: `createRibbon({ preset: "afterglow", attachment: "fixed" })`.
+- With HTML only, a fixed page ribbon takes a short code made with `attachment: "fixed"` on `<body>`. Blue Hour, fixed: `<body data-senja="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">`.
 - Set the block's CSS background to the preset's `background` color, so text stays readable before the script loads or if WebGL fails.
 - In a single-page app, call `destroy()` on a ribbon before its block leaves the page, including the ribbons `autoInit()` returns.
 
@@ -61,6 +62,7 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 ### Creation
 
 - `target`: HTMLElement, default `document.body`. The block that receives the ribbon.
+- `attachment`: `"scroll"` or `"fixed"`, default `"scroll"`. For a ribbon on the whole page: `"scroll"` fills the first screen and scrolls away with the content, `"fixed"` fills the screen and stays behind the content. No effect on a block.
 - `preset`: a preset name or a short code, default `"blue-hour"`. Starting settings.
 - `quality`: `"auto"`, `"high"`, `"medium"` or `"low"`, default `"auto"`. With `"auto"`, Senja watches its frame times, lowers its internal resolution and detail when frames run late and goes back up when the device catches up. The lowest level also caps the output at 2x. It never changes your settings.
 - `respectReducedMotion`: boolean, default `true`. Shows a still image when the visitor asks for less motion, and starts moving again if they turn the preference off while the page is open. Set `false` to ignore the preference.
@@ -139,7 +141,7 @@ ribbon.destroy();
 - `target`: the block the ribbon lives in.
 - `update(options)`: changes settings, the others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too.
 - `play()` and `pause()`: resume or stop the animation. A paused ribbon keeps its last image.
-- `destroy()`: removes the canvas and puts the target's styles back. After `destroy()`, `autoInit()` can set the element up again.
+- `destroy()`: removes the canvas, or the page's layer, and puts the target's styles back. After `destroy()`, `autoInit()` can set the element up again.
 - `getSettings()`: the settings in use, as a frozen object.
 - `getMetrics()`: `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.
 

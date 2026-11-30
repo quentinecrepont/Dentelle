@@ -44,6 +44,7 @@ const NOISE_TYPES = ["perlin", "simplex", "value", "cellular"] as const;
 const PALETTES = ["custom"] as const;
 const BLURS = ["none", "gaussian", "bokeh"] as const;
 const RESPONSES = ["soft", "punchy"] as const;
+const ATTACHMENTS = ["scroll", "fixed"] as const;
 
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
@@ -147,5 +148,6 @@ export function resolveSettings(
     bokehBoost: number("bokehBoost"),
     grain: number("grain"),
     grainSize: number("grainSize"),
+    attachment: requireOneOf("attachment", options.attachment ?? base.attachment, ATTACHMENTS),
   });
 }

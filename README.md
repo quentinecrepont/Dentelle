@@ -4,7 +4,7 @@ Ribbons of light for website backgrounds.
 
 ![Blue Hour: a ribbon of fine light threads twisting slowly on a dark background](docs/blue-hour.gif)
 
-Senja draws an animated ribbon of light behind one block of your website: a hero, a section, a footer.
+Senja draws an animated ribbon of light behind one block of your website (a hero, a section, a footer) or behind the whole page.
 
 It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws every thread live on the GPU. No video or image to load, and no runtime dependencies.
 
@@ -128,14 +128,14 @@ The ribbon fills the target and sits behind its content. Senja sets `isolation: 
 
 The canvas goes in as the target's first child. Selectors like `:first-child`, and sibling rules like Tailwind's `space-y-*`, will count it.
 
-Give Senja a block, not a whole long page. A very tall target renders at a lower resolution, to stay within what the GPU can hold.
+For a ribbon behind the whole page, see [On the whole page](#on-the-whole-page).
 
 Set the block's CSS background to the preset's `background` color. Your text then stays readable before the script loads, or if WebGL fails.
 
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.4"></script>
+<script type="module" src="https://unpkg.com/senja@0.5"></script>
 
 <section data-senja="nacreous-cloud">
   <h1>Hello</h1>
@@ -146,11 +146,42 @@ Every element with a `data-senja` attribute gets a ribbon when the script loads.
 
 A typo never breaks the page. An invalid value logs a `console.warn` that starts with `senja:`, and Senja skips that element.
 
-The `@0.4` in the URL keeps your page on 0.4. It still gets fixes, but a 0.5 release can't change it.
+The `@0.5` in the URL keeps your page on 0.5. It still gets fixes, but a 0.6 release can't change it.
 
 With a bundler, you can also `import "senja/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
 In a single-page app, call `destroy()` on a ribbon before its block leaves the page, including the ribbons `autoInit()` returns. Each ribbon holds GPU memory until then.
+
+## On the whole page
+
+Leave `target` out, or give it `document.body`, and the ribbon goes behind the whole page. `attachment` chooses what it does when the visitor scrolls:
+
+- `"scroll"`, the default: the ribbon fills the first screen and scrolls away with the content.
+- `"fixed"`: the ribbon fills the screen and stays there, with the content scrolling over it.
+
+```js
+import { createRibbon } from "senja";
+
+createRibbon({ preset: "afterglow", attachment: "fixed" });
+```
+
+With HTML only, put `data-senja` on `<body>`. A preset name scrolls with the page. For a fixed ribbon, use a short code made with `attachment: "fixed"`. This one is Blue Hour, fixed:
+
+```html
+<body data-senja="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">
+```
+
+In the [playground](https://quentinecrepont.com/senja), pick the Page preview, then Fixed, and export.
+
+In both modes, the ribbon is one screen in size, never the height of the whole page. Senja draws it in a layer of its own, the first child of `<body>`, and sets `isolation: isolate` on `<body>` to keep that layer behind the content. The layer follows the screen's size, a phone's toolbar included. A scrolling ribbon pauses once it leaves the screen, like a block's.
+
+Two kinds of page are not handled. A `<body>` with `position: relative` and a margin gets a layer inset by that margin. On a page that scrolls inside `<body>` (`html, body { height: 100% }` with `body { overflow: auto }`), "scroll" behaves like "fixed".
+
+`update({ attachment: "fixed" })` switches modes. `update({ preset })` sets `attachment` back to "scroll" like every setting of the preset, so pass `attachment` again to keep a fixed background. `destroy()` removes the layer and puts `<body>` back as it was.
+
+Give `<body>` the ribbon's `background` color too. With `"scroll"`, it's what the visitor sees below the first screen.
+
+On a block, `attachment` has no effect.
 
 ## Presets
 
@@ -184,12 +215,13 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 
 ### Creation
 
-| Option                 | Type                                    | Default         | Description                                                |
-| ---------------------- | --------------------------------------- | --------------- | ---------------------------------------------------------- |
-| `target`               | `HTMLElement`                           | `document.body` | The block that receives the ribbon.                        |
-| `preset`               | name or short code                      | `"blue-hour"`   | Starting settings.                                         |
-| `quality`              | `"auto"`, `"high"`, `"medium"`, `"low"` | `"auto"`        | See [Performance](#performance).                           |
-| `respectReducedMotion` | `boolean`                               | `true`          | Shows a still image when the visitor asks for less motion. |
+| Option                 | Type                                    | Default         | Description                                                                                                                                                                                    |
+| ---------------------- | --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `target`               | `HTMLElement`                           | `document.body` | The block that receives the ribbon.                                                                                                                                                            |
+| `attachment`           | `"scroll"`, `"fixed"`                   | `"scroll"`      | For a ribbon on the whole page. `scroll` fills the first screen and scrolls away with the content, `fixed` stays behind it. No effect on a block. See [On the whole page](#on-the-whole-page). |
+| `preset`               | name or short code                      | `"blue-hour"`   | Starting settings.                                                                                                                                                                             |
+| `quality`              | `"auto"`, `"high"`, `"medium"`, `"low"` | `"auto"`        | See [Performance](#performance).                                                                                                                                                               |
+| `respectReducedMotion` | `boolean`                               | `true`          | Shows a still image when the visitor asks for less motion.                                                                                                                                     |
 
 ### Shape
 
@@ -280,7 +312,7 @@ ribbon.destroy();
 | `target`             | The block the ribbon lives in.                                                                                                                                    |
 | `update(options)`    | Changes settings. The others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too. |
 | `play()` / `pause()` | Resumes or stops the animation. A paused ribbon keeps its last image.                                                                                             |
-| `destroy()`          | Removes the canvas and puts the target's styles back. After `destroy()`, `autoInit()` can set the element up again.                                               |
+| `destroy()`          | Removes the canvas, or the page's layer, and puts back the styles Senja changed. After `destroy()`, `autoInit()` can set the element up again.                    |
 | `getSettings()`      | The settings in use, as a frozen object. Change them with `update()`.                                                                                             |
 | `getMetrics()`       | `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.                                                                                           |
 
@@ -315,7 +347,7 @@ An invalid code throws `senja: invalid code`.
 
 A code keeps its meaning across releases. `s1.` codes are always read against Blue Hour as it is in 0.1, even if a later version tunes Blue Hour.
 
-A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. In the same way, a code that uses `colorMix`, added in 0.3, needs 0.3 or later. An older code reads the same in a later release: the added options take their defaults.
+A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. In the same way, a code that uses `colorMix`, added in 0.3, needs 0.3 or later, and one that uses `attachment`, added in 0.5, needs 0.5 or later. An older code reads the same in a later release: the added options take their defaults.
 
 ## Accessibility
 

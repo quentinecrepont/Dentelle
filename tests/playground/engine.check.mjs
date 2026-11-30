@@ -67,7 +67,7 @@ test("one ribbon, from the library, on the selected block", async (t) => {
   assert.equal(await page.locator("canvas").count(), 1);
   assert.equal(await page.locator('.ctx[data-ctx="header"] .block canvas').count(), 1);
 
-  for (const block of ["header", "section", "footer"]) {
+  for (const block of ["header", "section", "footer", "page"]) {
     await page.locator(`.blocks button[data-block="${block}"]`).click();
     assert.equal(await page.locator("canvas").count(), 1, `one canvas on ${block}`);
     assert.equal(await page.locator(`.ctx[data-ctx="${block}"] .block canvas`).count(), 1, `the canvas is in ${block}`);

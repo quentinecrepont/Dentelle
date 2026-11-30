@@ -3,9 +3,10 @@
  * run in Node. WebGL calls are recorded instead of executed, and animation
  * frames only run when a test advances the clock.
  *
- * Not provided by default: matchMedia (see setReducedMotion), document.fonts
- * and the Resize, Intersection and Mutation observers, which Senja treats as
- * optional (see useResizeObserver and useIntersectionObserver).
+ * Not provided by default: matchMedia (see setReducedMotion), document.fonts,
+ * window.visualViewport and the Resize, Intersection and Mutation observers,
+ * which Senja treats as optional (see useVisualViewport, useResizeObserver and
+ * useIntersectionObserver).
  */
 
 /** Size limits of a typical desktop GPU. */
@@ -59,12 +60,16 @@ class HTMLElement extends FakeEventTarget {
     backgroundImage: "",
   };
   dataset = {};
+  /** The attributes set with setAttribute(), by name. */
+  attributes = {};
   children = [];
   parentNode = null;
   clientWidth = 800;
   clientHeight = 600;
 
-  setAttribute() {}
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
 
   appendChild(child) {
     child.remove();
@@ -216,11 +221,11 @@ export function installFakeBrowser() {
     hidden: false,
     body: new HTMLElement(),
     documentElement: new HTMLElement(),
-    /** Only "[data-senja]" is understood, among the children of body. */
+    /** Only "[data-senja]" is understood, on html, body and the children of body. */
     querySelectorAll(selector) {
       if (selector !== "[data-senja]") return [];
-      return document.body.children.filter(
-        (child) => child.dataset.senja !== undefined,
+      return [document.documentElement, document.body, ...document.body.children].filter(
+        (element) => element.dataset.senja !== undefined,
       );
     },
     createElement(tag) {
@@ -310,20 +315,39 @@ export function installFakeBrowser() {
         resizeContentBox: () => notify((box) => box === "content-box"),
       };
     },
-    /** Installs an IntersectionObserver. `show(visible)` moves every observed block on or off screen. */
+    /**
+     * Installs an IntersectionObserver. `show(visible)` moves every observed
+     * block on or off screen. `observed()` lists the elements watched.
+     */
     useIntersectionObserver() {
-      const callbacks = new Set();
+      /** Callback → the elements it watches. */
+      const watching = new Map();
       globalThis.IntersectionObserver = class {
         #callback;
         constructor(callback) { this.#callback = callback; }
-        observe() { callbacks.add(this.#callback); }
-        disconnect() { callbacks.delete(this.#callback); }
+        observe(element) {
+          if (!watching.has(this.#callback)) watching.set(this.#callback, []);
+          watching.get(this.#callback).push(element);
+        }
+        disconnect() { watching.delete(this.#callback); }
       };
       return {
         show: (visible) => {
-          for (const callback of [...callbacks]) callback([{ isIntersecting: visible }]);
+          for (const callback of [...watching.keys()]) callback([{ isIntersecting: visible }]);
         },
+        observed: () => [...watching.values()].flat(),
       };
+    },
+    /**
+     * Installs window.visualViewport, as phones have, and returns it.
+     * `resize()` sends its resize event, as a toolbar or a pinch zoom does:
+     * set window.innerHeight first for a toolbar.
+     */
+    useVisualViewport() {
+      const viewport = new FakeEventTarget();
+      viewport.resize = () => viewport.dispatch("resize");
+      window.visualViewport = viewport;
+      return viewport;
     },
     /** When false, getContext("webgl2") returns null. */
     setWebGL2Available(available) {

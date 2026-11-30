@@ -69,6 +69,20 @@ test("color mix is clamped like the other numbers", () => {
   assert.equal(resolveSettings({ colorMix: 0.5 }, DEFAULT_SETTINGS).colorMix, 0.5);
 });
 
+test("attachment is scroll in every preset, and comes last", () => {
+  for (const preset of Object.values(ribbonPresets)) assert.equal(preset.attachment, "scroll");
+  for (const settings of [ribbonPresets["blue-hour"], resolveSettings({}, DEFAULT_SETTINGS)]) {
+    assert.equal(Object.keys(settings).at(-1), "attachment");
+  }
+});
+
+test("attachment is scroll or fixed, and nothing else", () => {
+  assert.equal(resolveSettings({ attachment: "fixed" }, DEFAULT_SETTINGS).attachment, "fixed");
+  assert.equal(resolveSettings({}, { ...DEFAULT_SETTINGS, attachment: "fixed" }).attachment, "fixed");
+  throwsType(() => resolveSettings({ attachment: "sticky" }, DEFAULT_SETTINGS), '"attachment" must be one of "scroll", "fixed"');
+  throwsType(() => resolveSettings({ attachment: 1 }, DEFAULT_SETTINGS), "attachment");
+});
+
 test("clamps numbers to their ranges", () => {
   const s = resolveSettings({ threads: 500, blurRadius: 400, tilt: -120 }, DEFAULT_SETTINGS);
   assert.equal(s.threads, 200);

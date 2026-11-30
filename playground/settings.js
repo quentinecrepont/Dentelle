@@ -57,6 +57,7 @@ export const CHOICES = Object.freeze({
   palette: Object.freeze(["custom"]),
   blur: Object.freeze(["none", "gaussian", "bokeh"]),
   response: Object.freeze(["soft", "punchy"]),
+  attachment: Object.freeze(["scroll", "fixed"]),
 });
 
 /** @type {readonly string[]} */

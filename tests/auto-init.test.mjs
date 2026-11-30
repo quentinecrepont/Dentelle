@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import * as senja from "../dist/index.js";
-import { installFakeBrowser } from "./fake-browser.mjs";
+import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
 
 const { encodeSettings, ribbonPresets } = senja;
 
@@ -91,6 +91,36 @@ test("destroy keeps a data-senja-ready that the page set", () => {
   ribbon.destroy();
   assert.equal(element.dataset.senjaReady, "true");
   assert.equal(run().length, 0);
+});
+
+test("data-senja on body puts the ribbon on the whole page, in its own layer", () => {
+  const browser = installFakeBrowser();
+  const { body } = browser.document;
+  // Blue Hour with attachment "fixed": the README's code.
+  body.dataset.senja = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
+  const content = browser.createTarget();
+  body.appendChild(content);
+  const [ribbon, ...others] = run();
+  assert.equal(others.length, 0);
+  assert.equal(ribbon.target, body);
+  assert.equal(body.dataset.senjaReady, "true");
+  const layer = body.children[0];
+  assert.ok(ribbonCanvasOf(layer));
+  assert.equal(layer.style.position, "fixed");
+  assert.equal(ribbon.getSettings().attachment, "fixed");
+  assert.equal(run().length, 0);
+  ribbon.destroy();
+  assert.deepEqual(body.children, [content]);
+  assert.equal(body.dataset.senjaReady, undefined);
+  assert.equal(body.style.isolation, "");
+});
+
+test("data-senja on body with a preset name scrolls with the page", () => {
+  const browser = installFakeBrowser();
+  browser.document.body.dataset.senja = "afterglow";
+  const [ribbon] = run();
+  assert.equal(ribbon.getSettings().attachment, "scroll");
+  assert.equal(browser.document.body.children[0].style.position, "absolute");
 });
 
 test("destroying another ribbon on an element that autoInit set up keeps its mark", () => {

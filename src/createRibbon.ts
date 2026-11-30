@@ -91,6 +91,25 @@ function resolveTarget(target: unknown): HTMLElement {
   throw new TypeError(`senja: "target" must be an element (got ${got})`);
 }
 
+/** A ribbon on the whole page: one whose target is the page's <body> or <html>. */
+const isPage = (target: HTMLElement): boolean =>
+  target === document.body || target === document.documentElement;
+
+/**
+ * The layer of a ribbon on the whole page, whatever the page's CSS does to
+ * the children of <body>: behind the content, out of the way of the pointer
+ * and of screen readers, and the size its placement gives it.
+ */
+const LAYER_STYLE = {
+  zIndex: "-1",
+  pointerEvents: "none",
+  margin: "0",
+  padding: "0",
+  border: "0",
+  maxWidth: "none",
+  maxHeight: "none",
+};
+
 /** True when this browser can render ribbons, false when they would use the CSS fallback. */
 export function isWebGL2Supported(): boolean {
   if (typeof document === "undefined") return false;
@@ -116,11 +135,18 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       ? matchMedia(REDUCED_MOTION_QUERY)
       : null;
 
+  // On the whole page, the ribbon draws in a layer of its own, the size of the
+  // screen, first in <body>: the block it fills. Anywhere else, in the target.
+  const body = isPage(target) ? document.body : null;
+  const layer = body ? document.createElement("div") : null;
+  const block = layer ?? target;
+  const bodyIsolation = body?.style.isolation ?? "";
+
   const original = {
     isolation: target.style.isolation,
     position: target.style.position,
-    backgroundColor: target.style.backgroundColor,
-    backgroundImage: target.style.backgroundImage,
+    backgroundColor: block.style.backgroundColor,
+    backgroundImage: block.style.backgroundImage,
   };
 
   let surface: Surface | null = null;
@@ -192,18 +218,54 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
 
   function applyFallback(): void {
     const { backgroundColor, backgroundImage } = cssFallback(settings);
-    target.style.backgroundColor = backgroundColor;
-    target.style.backgroundImage = backgroundImage;
+    block.style.backgroundColor = backgroundColor;
+    block.style.backgroundImage = backgroundImage;
   }
 
   function restoreBackground(): void {
-    target.style.backgroundColor = original.backgroundColor;
-    target.style.backgroundImage = original.backgroundImage;
+    block.style.backgroundColor = original.backgroundColor;
+    block.style.backgroundImage = original.backgroundImage;
   }
 
   function restoreLayout(): void {
+    // The page's layer keeps its place: the fallback shows in it, and destroy() removes it.
+    if (layer) return;
     target.style.isolation = original.isolation;
     target.style.position = original.position;
+  }
+
+  /**
+   * Places the page's layer for the attachment in use: at the top of the
+   * page, one window high, so it scrolls away with the content; or fixed,
+   * covering the screen.
+   */
+  function placeLayer(): void {
+    if (!layer) return;
+    const fixed = settings.attachment === "fixed";
+    Object.assign(layer.style, {
+      position: fixed ? "fixed" : "absolute",
+      top: "0",
+      right: fixed ? "0" : "",
+      bottom: fixed ? "0" : "",
+      left: "0",
+      width: fixed ? "auto" : "100%",
+      height: fixed ? "auto" : `${window.innerHeight}px`,
+    });
+  }
+
+  /**
+   * Keeps the scrolling layer one window high, as the window or a phone's
+   * toolbar changes it. A fixed layer follows the screen through CSS. True
+   * when the layer changed size.
+   */
+  function fitLayer(): boolean {
+    if (!layer || settings.attachment !== "scroll") return false;
+    // Pinch zoom may shrink innerHeight on iOS Safari: keep the last size.
+    if ((window.visualViewport?.scale ?? 1) > 1) return false;
+    const height = `${window.innerHeight}px`;
+    if (layer.style.height === height) return false;
+    layer.style.height = height;
+    return true;
   }
 
   function dropSurface(): void {
@@ -262,8 +324,8 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     const quality = QUALITY_LEVELS[level()]!;
     // Computed once: the renderer and the copy use these sizes as they are.
     const size = renderSize(
-      target.clientWidth,
-      target.clientHeight,
+      block.clientWidth,
+      block.clientHeight,
       window.devicePixelRatio,
       quality.resolution,
       surface.maxSide,
@@ -421,6 +483,16 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     }
   }
 
+  if (body && layer) {
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, LAYER_STYLE);
+    placeLayer();
+    body.prepend(layer);
+    // The layer's z-index of -1 then puts it above the page's background and
+    // below its content, whatever <html> and <body> paint.
+    body.style.isolation = "isolate";
+  }
+
   if (surface && blockCanvas) {
     blockCanvas.setAttribute("aria-hidden", "true");
     Object.assign(blockCanvas.style, {
@@ -431,9 +503,12 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       pointerEvents: "none",
       zIndex: "-1",
     });
-    target.prepend(blockCanvas);
-    target.style.isolation = "isolate";
-    if (getComputedStyle(target).position === "static") target.style.position = "relative";
+    block.prepend(blockCanvas);
+    // The page's layer is positioned already, and its own z-index keeps the canvas's inside it.
+    if (!layer) {
+      target.style.isolation = "isolate";
+      if (getComputedStyle(target).position === "static") target.style.position = "relative";
+    }
 
     unsubscribeSurface = onSurfaceChange((event) => {
       if (destroyed) return;
@@ -463,12 +538,21 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
 
   // Visibility and size.
   const onVisibilityChange = (): void => sync();
-  const onResize = (): void => invalidate();
+  const onResize = (): void => {
+    fitLayer();
+    invalidate();
+  };
+  // A phone's toolbar may change the window's height with no resize event on
+  // the window. A pinch zoom sends this one too, with nothing to redraw.
+  const onViewportResize = (): void => {
+    if (fitLayer()) invalidate();
+  };
+  const viewport = layer ? window.visualViewport ?? null : null;
   // Both boxes report a plain resize: only the first report of a new size
   // redraws, or a paused block would draw it twice.
   const onBoxResize = (): void => {
-    const width = target.clientWidth;
-    const height = target.clientHeight;
+    const width = block.clientWidth;
+    const height = block.clientHeight;
     if (width === observedWidth && height === observedHeight) return;
     observedWidth = width;
     observedHeight = height;
@@ -477,6 +561,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   const onMotionChange = (): void => invalidate();
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("resize", onResize);
+  viewport?.addEventListener("resize", onViewportResize);
   reducedMotion?.addEventListener?.("change", onMotionChange);
 
   if (rendersWithWebGL()) {
@@ -487,7 +572,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
         visible = latest.isIntersecting;
         sync();
       });
-      intersectionObserver.observe(target);
+      intersectionObserver.observe(block);
     }
     if (typeof ResizeObserver !== "undefined") {
       // The canvas fills the padding box, which neither box follows alone: a
@@ -496,7 +581,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       // block. An observer watches one box of an element, so one per box.
       resizeObservers = (["border-box", "content-box"] as const).map((box) => {
         const observer = new ResizeObserver(onBoxResize);
-        observer.observe(target, { box });
+        observer.observe(block, { box });
         return observer;
       });
     }
@@ -511,7 +596,9 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       if (destroyed) return;
       if (updates.quality !== undefined) validateQuality(updates.quality);
       const base = updates.preset === undefined ? settings : resolveBase(updates.preset);
+      const attachment = settings.attachment;
       settings = resolveSettings(updates, base);
+      if (settings.attachment !== attachment) placeLayer();
       if (updates.quality !== undefined) {
         // Auto restarts its sampling from the level in use at this moment.
         // A probe in flight is cut short first, so its level does not stay.
@@ -542,12 +629,17 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       destroyed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
+      viewport?.removeEventListener("resize", onViewportResize);
       reducedMotion?.removeEventListener?.("change", onMotionChange);
       intersectionObserver?.disconnect();
       for (const observer of resizeObservers) observer.disconnect();
       dropSurface();
       restoreLayout();
       restoreBackground();
+      if (body && layer) {
+        layer.remove();
+        body.style.isolation = bodyIsolation;
+      }
       if (autoInitRibbons.get(target) === instance) {
         autoInitRibbons.delete(target);
         delete target.dataset.senjaReady;

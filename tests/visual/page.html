@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Senja page check</title>
+<style>
+  body { margin: 0; background: #121315; }
+  main { height: 300vh; padding: 40px; box-sizing: border-box; }
+  #card { width: 120px; height: 80px; background: #fff; }
+</style>
+</head>
+<body>
+<!--
+  A ribbon on the whole page, for the "page" check in checks.mjs: a page three
+  screens long, with one opaque white card in its first screen.
+    ?attachment=scroll (default) or fixed
+  The ribbon is window.ribbon; if it cannot be created, window.ribbonError
+  holds the message.
+-->
+<main><div id="card"></div></main>
+<script type="module">
+  import { createRibbon } from "/dist/index.js";
+
+  const attachment = new URLSearchParams(location.search).get("attachment") ?? "scroll";
+  try {
+    window.ribbon = createRibbon({ attachment, quality: "high" });
+  } catch (error) {
+    window.ribbonError = String(error);
+    console.error(error);
+  }
+</script>
+</body>
+</html>

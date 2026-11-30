@@ -9,15 +9,16 @@ import {
 const blueHour = startingSettings("blue-hour");
 
 test("BLOCKS and buildLink", () => {
-  assert.deepEqual(BLOCKS, ["header", "section", "footer"]);
+  assert.deepEqual(BLOCKS, ["header", "section", "footer", "page"]);
   assert.equal(buildLink("http://x", "s1.abc", "footer"), "http://x/senja#code=s1.abc&block=footer");
+  assert.equal(buildLink("http://x", "s1.abc", "page"), "http://x/senja#code=s1.abc&block=page");
 });
 
 test("htmlSnippet", () => {
   assert.equal(
     htmlSnippet(blueHour, "header"),
     [
-      '<script type="module" src="https://unpkg.com/senja@0.4"></script>',
+      '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
       "",
       '<header data-senja="blue-hour" style="background-color: #121315">',
       "  <!-- Your content -->",
@@ -28,6 +29,23 @@ test("htmlSnippet", () => {
   const html = htmlSnippet(edited, "footer");
   assert.ok(html.includes(`data-senja="${toCode(edited)}"`));
   assert.ok(html.includes("<footer ") && html.includes("</footer>"));
+});
+
+test("htmlSnippet on the whole page: the ribbon goes on <body>", () => {
+  assert.equal(
+    htmlSnippet(startingSettings("afterglow"), "page"),
+    [
+      '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
+      "",
+      '<body data-senja="afterglow" style="background-color: #070a14">',
+      "  <!-- Your content -->",
+      "</body>",
+    ].join("\n"),
+  );
+  // Fixed is no starting point's: it goes in the code.
+  const fixed = { ...blueHour, attachment: "fixed" };
+  assert.ok(htmlSnippet(fixed, "page").includes(
+    '<body data-senja="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">'));
 });
 
 test("npmSnippet", () => {
@@ -56,6 +74,40 @@ test("npmSnippet", () => {
   assert.ok(motion.includes('    noiseType: "simplex",'));
 });
 
+test("npmSnippet on the whole page: document.body, and attachment only when fixed", () => {
+  const snippet = (settings) => npmSnippet(settings, "page");
+  assert.equal(
+    snippet(blueHour),
+    [
+      "// npm install senja",
+      'import { createRibbon } from "senja";',
+      "",
+      "createRibbon({",
+      "  target: document.body,",
+      '  preset: "blue-hour",',
+      "});",
+    ].join("\n"),
+  );
+  assert.equal(
+    snippet({ ...startingSettings("afterglow"), threads: 90, attachment: "fixed" }),
+    [
+      "// npm install senja",
+      'import { createRibbon } from "senja";',
+      "",
+      "createRibbon({",
+      "  target: document.body,",
+      '  preset: "afterglow",',
+      "  threads: 90,",
+      '  attachment: "fixed",',
+      "});",
+    ].join("\n"),
+  );
+  assert.ok(!snippet(blueHour).includes("querySelector"));
+  assert.ok(!snippet(blueHour).includes("if ("));
+  // On a block, a fixed setting still lists its differing key, like any other.
+  assert.ok(npmSnippet({ ...blueHour, attachment: "fixed" }, "header").includes('    attachment: "fixed",'));
+});
+
 test("jsonText", () => {
   const text = jsonText(blueHour);
   assert.deepEqual(JSON.parse(text), blueHour);
@@ -70,12 +122,18 @@ test("presetValue", () => {
 });
 
 test("round trip", () => {
-  const all = [...STARTING_POINTS.map((p) => startingSettings(p.id)), { ...blueHour, threads: 90, twist: 1.4, colorStops: ["#111111", "#222222", "#333333"] }];
+  const all = [
+    ...STARTING_POINTS.map((p) => startingSettings(p.id)),
+    { ...blueHour, threads: 90, twist: 1.4, colorStops: ["#111111", "#222222", "#333333"] },
+    { ...startingSettings("afterglow"), attachment: "fixed" },
+  ];
   for (const s of all) {
     assert.deepEqual(parseImport(toCode(s)), s);
     assert.deepEqual(parseImport(buildLink("http://x", toCode(s), "footer")), s);
+    assert.deepEqual(parseImport(buildLink("http://x", toCode(s), "page")), s);
     assert.deepEqual(parseImport(jsonText(s)), s);
   }
+  assert.equal(parseImport('{"attachment": "sticky"}'), null);
 });
 
 test("parseImport refuses and trims", () => {
@@ -149,6 +207,8 @@ test("readableJsonFile: a .json name, not empty, at most 100 KB", () => {
 
 test("parseLinkHash", () => {
   assert.deepEqual(parseLinkHash("#code=s1.abc&block=footer"), { code: "s1.abc", block: "footer" });
+  assert.deepEqual(parseLinkHash("#code=s1.abc&block=page"), { code: "s1.abc", block: "page" });
+  assert.deepEqual(parseLinkHash("#code=s1.abc&block=body"), { code: "s1.abc", block: null });
   assert.deepEqual(parseLinkHash("#code=s1.abc&block=nav"), { code: "s1.abc", block: null });
   assert.deepEqual(parseLinkHash(""), { code: null, block: null });
 });
@@ -190,4 +250,11 @@ test("claudeText", () => {
   assert.equal(claudeText({ settings: blueHour, block: "section", name: "Blue Hour", origin }), expected);
   assert.ok(claudeText({ settings: blueHour, block: "header", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's header."));
   assert.ok(claudeText({ settings: blueHour, block: "footer", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's footer."));
+  const fixed = { ...blueHour, attachment: "fixed" };
+  const page = claudeText({ settings: fixed, block: "page", name: "x", origin });
+  assert.ok(page.startsWith("Add a Senja ribbon of light behind this site's whole page."));
+  assert.ok(page.includes('"attachment": "fixed"'));
+  assert.ok(page.includes("createRibbon({ target: document.body, ...settings });"));
+  assert.ok(page.includes(`4. Set <body>'s CSS background to ${fixed.background}, so its text stays`));
+  assert.ok(page.includes(`${buildLink(origin, toCode(fixed), "page")}, export, and replace the file.`));
 });

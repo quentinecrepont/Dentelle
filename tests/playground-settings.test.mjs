@@ -10,10 +10,11 @@ const blueHour = () => startingSettings("blue-hour");
 const b64url = (text) => Buffer.from(text).toString("base64url");
 
 test("keys and ranges", () => {
-  assert.equal(KEYS.length, 38);
+  assert.equal(KEYS.length, 39);
   assert.equal(KEYS[0], "threads");
-  assert.equal(KEYS.at(-1), "grainSize");
+  assert.equal(KEYS.at(-1), "attachment");
   assert.equal(Object.keys(RANGES).length, 31);
+  assert.deepEqual(CHOICES.attachment, ["scroll", "fixed"]);
   assert.deepEqual(RANGES.threads, { min: 1, max: 200, integer: true });
   assert.deepEqual(RANGES.blurRadius, { min: 0, max: 150 });
   assert.deepEqual(RANGES.curvature, { min: -1, max: 1 });
@@ -45,6 +46,12 @@ test("codes", () => {
   }
   assert.equal(fromCode("s1.!!"), null);
   assert.equal(fromCode("x"), null);
+  // The page's background: "scroll" is every starting point's, so only "fixed" lands in a code.
+  for (const { id } of STARTING_POINTS) assert.equal(startingSettings(id).attachment, "scroll");
+  const fixed = { ...blueHour(), attachment: "fixed" };
+  assert.equal(toCode(fixed), "s1." + b64url('{"attachment":"fixed"}'));
+  assert.deepEqual(fromCode(toCode(fixed)), fixed);
+  assert.equal(fromCode("s1." + b64url('{"attachment":"sticky"}')), null);
   assert.equal(fromCode("s1." + b64url('{"threads":"abc"}')), null);
 });
 
@@ -69,7 +76,8 @@ test("checkSettings refuses bad input", () => {
   const bad = [
     { colorStops: ["#fff"] },
     { colorStops: Array(7).fill("#fff") },
-    { motion: "zzz" }, { threads: "abc" }, { threads: "90" }, { threads: NaN },
+    { motion: "zzz" }, { attachment: "sticky" }, { attachment: "Fixed" },
+    { threads: "abc" }, { threads: "90" }, { threads: NaN },
     { threads: Infinity }, { background: "red" }, null, [], "s1.e30",
   ];
   for (const input of bad) assert.equal(checkSettings(input), null, JSON.stringify(input));

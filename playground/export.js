@@ -7,13 +7,17 @@ import {
 /** @typedef {import("./settings.js").RibbonSettings} RibbonSettings */
 /** @typedef {import("./settings.js").StartingId} StartingId */
 
-export const BLOCKS = Object.freeze(["header", "section", "footer"]);
+export const BLOCKS = Object.freeze(["header", "section", "footer", "page"]);
 
 const DESCRIPTIONS = {
   header: "this site's header",
   section: "a section of this site",
   footer: "this site's footer",
+  page: "this site's whole page",
 };
+
+/** The element a snippet puts the ribbon on: the whole page is <body>. @param {string} block */
+const tagOf = (block) => (block === "page" ? "body" : block);
 
 /** @param {string} origin @param {string} code @param {string} block */
 export function buildLink(origin, code, block) {
@@ -97,12 +101,13 @@ export function presetValue(settings) {
 
 /** @param {RibbonSettings} settings @param {string} block */
 export function htmlSnippet(settings, block) {
+  const tag = tagOf(block);
   return [
-    '<script type="module" src="https://unpkg.com/senja@0.4"></script>',
+    '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
     "",
-    `<${block} data-senja="${presetValue(settings)}" style="background-color: ${settings.background}">`,
+    `<${tag} data-senja="${presetValue(settings)}" style="background-color: ${settings.background}">`,
     "  <!-- Your content -->",
-    `</${block}>`,
+    `</${tag}>`,
   ].join("\n");
 }
 
@@ -111,12 +116,31 @@ const literal = (value) =>
     : typeof value === "number" ? String(value)
     : JSON.stringify(value);
 
-/** @param {RibbonSettings} settings @param {string} block @param {StartingId} [prefer] */
+/**
+ * The preset, then the keys that differ from it. The whole page needs no
+ * lookup: its target is document.body, always there for a module script.
+ * @param {RibbonSettings} settings @param {string} block @param {StartingId} [prefer]
+ */
 export function npmSnippet(settings, block, prefer) {
   const preset = closestStartingPoint(settings, prefer);
-  const lines = ["    target,", `    preset: ${JSON.stringify(preset)},`];
+  const page = block === "page";
+  const indent = page ? "  " : "    ";
+  const lines = [
+    page ? `${indent}target: document.body,` : `${indent}target,`,
+    `${indent}preset: ${JSON.stringify(preset)},`,
+  ];
   for (const key of differingKeys(settings, startingSettings(preset))) {
-    lines.push(`    ${key}: ${literal(settings[key])},`);
+    lines.push(`${indent}${key}: ${literal(settings[key])},`);
+  }
+  if (page) {
+    return [
+      "// npm install senja",
+      'import { createRibbon } from "senja";',
+      "",
+      "createRibbon({",
+      ...lines,
+      "});",
+    ].join("\n");
   }
   return [
     "// npm install senja",
@@ -153,6 +177,7 @@ export function fileName(name) {
 export function claudeText({ settings, block, name, origin }) {
   const file = fileName(name);
   const link = buildLink(origin, toCode(settings), block);
+  const page = block === "page";
   return [
     `Add a Senja ribbon of light behind ${DESCRIPTIONS[block]}.`,
     "",
@@ -162,11 +187,15 @@ export function claudeText({ settings, block, name, origin }) {
     "3. Once the element exists, create the ribbon:",
     '   import { createRibbon } from "senja";',
     `   import settings from "./senja/${file}";`,
-    "   createRibbon({ target: <the element>, ...settings });",
+    page
+      ? "   createRibbon({ target: document.body, ...settings });"
+      : "   createRibbon({ target: <the element>, ...settings });",
     "   In TypeScript, write ...(settings as RibbonOptions), with",
     '   import type { RibbonOptions } from "senja": JSON strings are typed',
     "   as plain strings.",
-    `4. Set the element's CSS background to ${settings.background}, so its text stays`,
+    page
+      ? `4. Set <body>'s CSS background to ${settings.background}, so its text stays`
+      : `4. Set the element's CSS background to ${settings.background}, so its text stays`,
     "   readable before the ribbon draws.",
     "5. In a single-page app, call destroy() on the ribbon when the element",
     "   leaves the page.",
