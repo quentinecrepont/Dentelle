@@ -228,7 +228,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
   assert.equal(await pressed(blockButton(other, "footer")), "true");
   assert.equal(await other.evaluate(() => location.hash), "");
   assert.equal(await other.evaluate(() => location.pathname), "/senja");
-  assert.equal(await text(other, "#count"), "90 threads, Shared setting");
+  assert.equal(await text(other, "#count"), "90 threads");
   await openExport(other);
   assert.equal(await text(other, "#export-title"), 'Export "Shared setting"');
   await tab(other, "JSON").click();
@@ -276,7 +276,7 @@ test("a link pasted into a tab already open on /senja opens its setting, on its 
   assert.equal(await pressed(blockButton(page, "header")), "false");
   assert.equal(await page.evaluate(() => location.hash), "");
   assert.equal(await page.evaluate(() => location.pathname), "/senja");
-  assert.equal(await text(page, "#count"), "90 threads, Shared setting");
+  assert.equal(await text(page, "#count"), "90 threads");
   await openExport(page);
   await tab(page, "JSON").click();
   assert.equal(await page.locator("#export-json").inputValue(), jsonText(edited));
@@ -285,7 +285,7 @@ test("a link pasted into a tab already open on /senja opens its setting, on its 
   // A second link replaces it, and the address was cleaned: a reload opens the page as usual.
   await setHash(page, new URL(buildLink(origin, toCode({ ...blueHour, threads: 120 }), "section")).hash);
   assert.deepEqual(await savedList(page), [{ text: "Shared setting\nNot saved yet", pressed: "true" }]);
-  assert.equal(await text(page, "#count"), "120 threads, Shared setting");
+  assert.equal(await text(page, "#count"), "120 threads");
   assert.equal(await pressed(blockButton(page, "section")), "true");
   await page.reload();
   assert.deepEqual(await savedList(page), []);
@@ -302,7 +302,7 @@ test("a link that can't be read, pasted into an open tab, shows the note and cha
   assert.equal(await pressed(preset(page, "blue-hour")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "true");
   assert.equal(await slider(page, "Number of threads"), "90");
-  assert.equal(await text(page, "#count"), "90 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.equal(await page.evaluate(() => location.hash), "");
   assert.deepEqual(errors, []);
 });
@@ -340,7 +340,7 @@ test("Open a code: JSON, a refused text, and a second import that replaces the f
   assert.equal(await pressed(preset(page, "blue-hour")), "false");
   assert.equal(await slider(page, "Number of threads"), "3");
   assert.equal(await page.getByLabel("Background", { exact: true }).inputValue(), "#aabbcc");
-  assert.equal(await text(page, "#count"), "3 threads, Shared setting");
+  assert.equal(await text(page, "#count"), "3 threads");
 
   // Reset brings back the imported state; the row can't be renamed before it is saved.
   await setValue(page, "Number of threads", 40);

@@ -1210,7 +1210,7 @@
     if (selected.kind === "start") reset.title = `Restores "${label}" to its original state`;
     else if (selected.kind === "saved") reset.title = `Restores "${label}" to its last save`;
     else if (selected.kind === "shared") reset.title = `Restores "${label}" as it was opened`;
-    document.getElementById("count").textContent = `${values.threads} thread${values.threads > 1 ? "s" : ""}, ${label}`;
+    document.getElementById("count").textContent = `${values.threads} thread${values.threads > 1 ? "s" : ""}`;
     renderSaved();
     renderMeter();
     renderExport();
@@ -1390,6 +1390,10 @@
     downloadButton.hidden = !onJson;
     downloadButton.disabled = jsonDraft !== null;
     applyButton.hidden = !onJson || jsonDraft === null;
+    // One main button at a time: Apply while edits wait, Copy otherwise.
+    const pending = onJson && jsonDraft !== null;
+    copyButtons.text.classList.toggle("primary", !pending);
+    copyButtons.text.classList.toggle("ghost", pending);
     for (const [target, button] of Object.entries(copyButtons)) show(button, copied?.target === target ? copied.label : "Copy");
     if (importInput.value !== importText) importInput.value = importText;
     show(importErrorEl, importError ?? "");

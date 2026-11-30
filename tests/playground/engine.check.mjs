@@ -81,7 +81,7 @@ test("one ribbon, from the library, on the selected block", async (t) => {
 test("the panel drives the library's settings", async (t) => {
   const { page, errors } = await open(t);
   await setValue(page, "Number of threads", 90);
-  assert.equal(await text(page, "#count"), "90 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "90 threads");
 
   await page.locator('[data-preset="nacreous-cloud"]').click();
   assert.equal(await page.locator("#page").getAttribute("data-theme"), "light");
@@ -142,7 +142,7 @@ test("Reset and the device line", async (t) => {
   await setValue(page, "Number of threads", 90);
   await page.locator("#reset").click();
   assert.equal(await page.getByLabel("Number of threads", { exact: true }).inputValue(), "56");
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.match(await text(page, "#device"), /^Screen ×\d\.\d\d · .+/);
   assert.deepEqual(errors, []);
 });

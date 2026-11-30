@@ -81,13 +81,13 @@ test("Save on a starting point makes a new entry ready to name, and the starting
   await page.keyboard.press("Enter");
   assert.equal(await field(page).count(), 0);
   assert.deepEqual(await names(page), ["Hero"]);
-  assert.equal(await text(page, "#count"), "90 threads, Hero");
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.equal(await page.locator("#reset").getAttribute("title"), 'Restores "Hero" to its last save');
   assert.equal(await page.locator("#saved-note").isHidden(), true);
 
   await preset(page, "blue-hour").click();
   assert.equal(await slider(page, "Number of threads"), "56");
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.equal(await page.locator("#reset").getAttribute("title"), 'Restores "Blue Hour" to its original state');
   assert.equal(await pressed(rowNamed(page, "Hero").locator(".item")), "false");
 
@@ -109,7 +109,7 @@ test("saved entries are kept after a reload", async (t) => {
   assert.equal(await slider(page, "Number of threads"), "56");
   await rowNamed(page, "Hero").locator(".item").click();
   assert.equal(await slider(page, "Number of threads"), "90");
-  assert.equal(await text(page, "#count"), "90 threads, Hero");
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.deepEqual(errors, []);
 });
 
@@ -167,10 +167,10 @@ test("Reset on a saved entry brings back its last save", async (t) => {
   await setValue(page, "Number of threads", 90);
   await saveAs(page, "Hero");
   await setValue(page, "Number of threads", 120);
-  assert.equal(await text(page, "#count"), "120 threads, Hero");
+  assert.equal(await text(page, "#count"), "120 threads");
   await page.locator("#reset").click();
   assert.equal(await slider(page, "Number of threads"), "90");
-  assert.equal(await text(page, "#count"), "90 threads, Hero");
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.equal(await page.locator("#save").isDisabled(), true);
   assert.deepEqual(errors, []);
 });
@@ -272,7 +272,7 @@ test("Delete takes two clicks, and deleting the selected entry selects its start
   await pearl.getByRole("button", { name: "Delete", exact: true }).click();
   assert.deepEqual(await names(page), []);
   assert.equal(await pressed(preset(page, "nacreous-cloud")), "true");
-  assert.match(await text(page, "#count"), /, Nacreous Cloud$/);
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.equal(await text(page, "#saved-note"), "Save a setting to keep it in this browser.");
 
   await page.reload();
@@ -307,7 +307,7 @@ test("a second tab follows the list without a reload, and keeps its own unsaved 
   await page.keyboard.press("Enter");
   await waitIn(other, () => document.querySelector("#saved .item .name")?.textContent === "Pearl");
   assert.equal(await slider(other, "Number of threads"), "150");
-  assert.equal(await text(other, "#count"), "150 threads, Pearl");
+  assert.equal(await text(other, "#count"), "150 threads");
 
   // Deleted in the first tab: the second selects the starting point it came from.
   const pearl = rowNamed(page, "Pearl");
@@ -315,7 +315,7 @@ test("a second tab follows the list without a reload, and keeps its own unsaved 
   await pearl.getByRole("button", { name: "Delete", exact: true }).click();
   await waitIn(other, () => document.querySelectorAll("#saved .saved-row").length === 0);
   assert.equal(await pressed(preset(other, "nacreous-cloud")), "true");
-  assert.match(await text(other, "#count"), /, Nacreous Cloud$/);
+  assert.equal(await text(other, "#count"), "90 threads");
   assert.deepEqual(first.errors, []);
   assert.deepEqual(second.errors, []);
 });
@@ -333,7 +333,7 @@ test("back from the back-forward cache, the list shows what other tabs changed m
   assert.deepEqual(await names(page), ["Dawn"]);
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   assert.deepEqual(await names(page), ["Dusk"]);
-  assert.equal(await text(page, "#count"), "56 threads, Dusk");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.deepEqual(errors, []);
 });
 

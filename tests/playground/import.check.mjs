@@ -103,7 +103,7 @@ test("the Saved row has Import before Save, and Import opens a .json file choose
 test("Import opens a JSON file as the temporary entry, named after the file", async (t) => {
   const { page, errors } = await open(t);
   await importByButton(page, file("hero-ribbon.json", '{"threads": 33}'));
-  await waitForText(page, "#count", "33 threads, hero-ribbon");
+  await waitForText(page, "#count", "33 threads");
   assert.deepEqual(await savedList(page), [{ text: "hero-ribbon\nNot saved yet", pressed: "true" }]);
   assert.equal(await pressed(preset(page, "blue-hour")), "false");
   assert.equal(await slider(page, "Number of threads"), "33");
@@ -112,7 +112,7 @@ test("Import opens a JSON file as the temporary entry, named after the file", as
   // The setting that was selected did not change.
   await preset(page, "blue-hour").click();
   assert.equal(await slider(page, "Number of threads"), "56");
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
 
   // The export uses its name.
   await page.locator("#shared .item").click();
@@ -124,7 +124,7 @@ test("Import opens a JSON file as the temporary entry, named after the file", as
 
   // A second file replaces it: one temporary entry at a time.
   await importByButton(page, file("Dusk.JSON", '{"preset": "afterglow", "threads": 44}'));
-  await waitForText(page, "#count", "44 threads, Dusk");
+  await waitForText(page, "#count", "44 threads");
   assert.deepEqual(await savedList(page), [{ text: "Dusk\nNot saved yet", pressed: "true" }]);
   assert.equal(await page.getByLabel("Background", { exact: true }).inputValue(), startingSettings("afterglow").background);
   assert.deepEqual(errors, []);
@@ -133,7 +133,7 @@ test("Import opens a JSON file as the temporary entry, named after the file", as
 test("Save keeps an imported setting under its file's name, numbered when taken", async (t) => {
   const { page, errors } = await open(t);
   await importByButton(page, file("hero-ribbon.json", '{"threads": 33}'));
-  await waitForText(page, "#count", "33 threads, hero-ribbon");
+  await waitForText(page, "#count", "33 threads");
   assert.equal(await page.locator("#save").getAttribute("title"), "Save as a new setting");
   await page.locator("#save").click();
   await field(page).waitFor();
@@ -144,7 +144,7 @@ test("Save keeps an imported setting under its file's name, numbered when taken"
   assert.equal(await slider(page, "Number of threads"), "33");
 
   await importByButton(page, file("hero-ribbon.json", '{"threads": 34}'));
-  await waitForText(page, "#count", "34 threads, hero-ribbon");
+  await waitForText(page, "#count", "34 threads");
   await page.locator("#save").click();
   await field(page).waitFor();
   assert.equal(await field(page).inputValue(), "hero-ribbon 2");
@@ -157,7 +157,7 @@ test("a file that isn't a Senja setting is refused, and nothing else changes", a
   const { page, errors } = await open(t);
   // A temporary entry already there stays as it is.
   await importByButton(page, file("hero-ribbon.json", '{"threads": 33}'));
-  await waitForText(page, "#count", "33 threads, hero-ribbon");
+  await waitForText(page, "#count", "33 threads");
   await preset(page, "blue-hour").click();
   await setValue(page, "Number of threads", 90);
 
@@ -178,7 +178,7 @@ test("a file that isn't a Senja setting is refused, and nothing else changes", a
     await waitForText(page, "#saved-note", NOT_SETTING);
     assert.equal(await pressed(preset(page, "blue-hour")), "true", payload.name);
     assert.equal(await slider(page, "Number of threads"), "90", payload.name);
-    assert.equal(await text(page, "#count"), "90 threads, Blue Hour", payload.name);
+    assert.equal(await text(page, "#count"), "90 threads", payload.name);
     assert.deepEqual(await savedList(page), [{ text: "hero-ribbon\nNot saved yet", pressed: "false" }], payload.name);
     // The notice goes with the next action.
     await preset(page, "blue-hour").click();
@@ -187,7 +187,7 @@ test("a file that isn't a Senja setting is refused, and nothing else changes", a
 
   // Exactly 100 KB still opens.
   await importByButton(page, file("edge.json", '{"threads": 12}'.padEnd(102400, " ")));
-  await waitForText(page, "#count", "12 threads, edge");
+  await waitForText(page, "#count", "12 threads");
   assert.deepEqual(errors, []);
 });
 
@@ -208,7 +208,7 @@ test("a JSON file dragged over the page shows the indicator, and dropping it ope
   // The page takes the drop, so the browser does not open the file itself.
   assert.equal(await fire(page, "drop", "#page"), true);
   assert.equal(await indicator(page).isVisible(), false);
-  await waitForText(page, "#count", "33 threads, hero-ribbon");
+  await waitForText(page, "#count", "33 threads");
   assert.deepEqual(await savedList(page), [{ text: "hero-ribbon\nNot saved yet", pressed: "true" }]);
   assert.equal(await pressed(preset(page, "blue-hour")), "false");
 
@@ -217,7 +217,7 @@ test("a JSON file dragged over the page shows the indicator, and dropping it ope
   await fire(page, "dragenter");
   await fire(page, "dragover");
   await fire(page, "drop");
-  await waitForText(page, "#count", "44 threads, first");
+  await waitForText(page, "#count", "44 threads");
   assert.deepEqual(await savedList(page), [{ text: "first\nNot saved yet", pressed: "true" }]);
 
   // A dropped file that isn't a setting is refused like an imported one.
@@ -227,7 +227,7 @@ test("a JSON file dragged over the page shows the indicator, and dropping it ope
   await fire(page, "drop");
   await waitForText(page, "#saved-note", NOT_SETTING);
   assert.equal(await indicator(page).isVisible(), false);
-  assert.equal(await text(page, "#count"), "44 threads, first");
+  assert.equal(await text(page, "#count"), "44 threads");
   assert.deepEqual(errors, []);
 });
 
@@ -261,7 +261,7 @@ test("a drag that carries only text shows no indicator and opens nothing", async
   assert.deepEqual(await savedList(page), []);
   assert.equal(await pressed(preset(page, "blue-hour")), "true");
   assert.notEqual(await text(page, "#saved-note"), NOT_SETTING);
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.deepEqual(errors, []);
 });
 
@@ -271,7 +271,7 @@ test("an import during a rename keeps the typed name first", async (t) => {
   await field(page).waitFor();
   await page.keyboard.type("Dawn");
   await importByInput(page, file("hero-ribbon.json", '{"threads": 33}'));
-  await waitForText(page, "#count", "33 threads, hero-ribbon");
+  await waitForText(page, "#count", "33 threads");
   assert.equal(await field(page).count(), 0);
   assert.deepEqual(await savedList(page), [
     { text: "hero-ribbon\nNot saved yet", pressed: "true" },
@@ -287,7 +287,7 @@ test("an import during a rename keeps the typed name first", async (t) => {
   await fire(page, "dragenter");
   await fire(page, "dragover");
   await fire(page, "drop");
-  await waitForText(page, "#count", "44 threads, second");
+  await waitForText(page, "#count", "44 threads");
   assert.equal(await field(page).count(), 0);
   assert.deepEqual(await savedList(page), [
     { text: "second\nNot saved yet", pressed: "true" },
@@ -336,7 +336,9 @@ test("at 390 x 844, Import and Save share the Saved row, and nothing scrolls sid
 
   // A long file name stays on its row.
   await importByInput(page, file(`${"a".repeat(60)}.json`, '{"threads": 33}'));
-  await waitForText(page, "#count", `33 threads, ${"a".repeat(40)}`);
+  await waitForText(page, "#count", "33 threads");
+  assert.deepEqual(await savedList(page), [{ text: `${"a".repeat(40)}
+Not saved yet`, pressed: "true" }]);
   assert.equal(await page.locator("#shared .item").evaluate((item) => item.scrollWidth <= item.clientWidth), true);
   assert.equal(await noSideways(), true);
   assert.deepEqual(errors, []);
@@ -364,14 +366,25 @@ test("the JSON tab is a text area with its own text, and Apply is hidden", async
 test("Apply opens the edited JSON as the shared setting and the dialog stays", async (t) => {
   const { page, errors } = await open(t);
   const area = await openJsonTab(page);
+  const copyClass = (name) => page.locator("#copy-text").evaluate((b, n) => b.classList.contains(n), name);
+  assert.equal(await copyClass("primary"), true);
+  assert.equal(await copyClass("ghost"), false);
   await area.fill('{"threads": 33}');
   assert.equal(await applyButton(page).isVisible(), true);
+  assert.equal(await copyClass("primary"), false);
+  assert.equal(await copyClass("ghost"), true);
   await applyButton(page).click();
+  assert.equal(await copyClass("primary"), true);
+  assert.equal(await copyClass("ghost"), false);
   assert.deepEqual(await savedList(page), [{ text: "Shared setting\nNot saved yet", pressed: "true" }]);
-  assert.equal(await text(page, "#count"), "33 threads, Shared setting");
+  assert.equal(await text(page, "#count"), "33 threads");
   assert.equal(await page.locator("#export-dialog").evaluate((d) => d.open), true);
   assert.equal(await area.inputValue(), jsonText({ ...blueHour, threads: 33 }));
   assert.equal(await applyButton(page).isVisible(), false);
+  await area.fill('{"threads": 34}');
+  await page.locator("#export-dialog").getByRole("button", { name: "HTML", exact: true }).click();
+  assert.equal(await copyClass("primary"), true);
+  assert.equal(await copyClass("ghost"), false);
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.getElementById("export-dialog").open);
   await page.locator('[data-preset="blue-hour"]').click();
@@ -391,7 +404,7 @@ test("text that is not a JSON setting says so and changes nothing", async (t) =>
   }
   await area.fill("{}");
   await waitForText(page, "#export-json-error", "");
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.deepEqual(errors, []);
 });
 
@@ -424,7 +437,7 @@ test("unapplied edits are dropped on a tab change and on closing", async (t) => 
   await openJsonTab(page);
   assert.equal(await area.inputValue(), jsonText(blueHour));
   assert.equal(await text(page, "#export-json-error"), "");
-  assert.equal(await text(page, "#count"), "56 threads, Blue Hour");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.deepEqual(errors, []);
 });
 
