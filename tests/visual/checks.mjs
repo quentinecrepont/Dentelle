@@ -317,7 +317,7 @@ const checks = [
   }],
 
   ["dist/auto.js works alone from a script tag", async () => {
-    // The page holds one script tag and two data-senja blocks. Every request
+    // The page holds one script tag and two data-dentelle blocks. Every request
     // other than the page and dist/auto.js answers 404, as a CDN would for a
     // chunk next to auto.js: a bundle that imports anything breaks here.
     const ALLOWED = new Set(["/tests/visual/auto.html", "/dist/auto.js"]);
@@ -354,28 +354,28 @@ const checks = [
         const luminance = [];
         for (let i = 0; i < data.length; i += 4) luminance.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
         return {
-          ready: empty.dataset.senjaReady,
+          ready: empty.dataset.dentelleReady,
           corner: Array.from(data.subarray(0, 3)),
           luminance,
           invalidCanvas: invalid.querySelector("canvas") !== null,
-          invalidReady: invalid.dataset.senjaReady ?? null,
+          invalidReady: invalid.dataset.dentelleReady ?? null,
         };
       });
       const blueHour = [1, 3, 5].map((i) => parseInt(ribbonPresets["blue-hour"].background.slice(i, i + 2), 16));
       const offBackground = Math.max(...shot.corner.map((value, i) => Math.abs(value - blueHour[i])));
       const spread = standardDeviation(shot.luminance);
-      const warned = warnings.filter((text) => text.startsWith("senja:") && text.includes("sunset"));
+      const warned = warnings.filter((text) => text.startsWith("dentelle:") && text.includes("sunset"));
       if (shot.ready !== "true") problems.push(`the empty block is not marked ready (${shot.ready})`);
       if (offBackground > BACKGROUND_TOLERANCE) problems.push(`corner ${shot.corner} is not Blue Hour's background ${blueHour}`);
       if (spread < MIN_SPREAD) problems.push(`no ribbon drawn: spread ${spread.toFixed(1)}`);
-      if (warned.length !== 1) problems.push(`${warned.length} senja warning(s) about "sunset", expected 1`);
+      if (warned.length !== 1) problems.push(`${warned.length} dentelle warning(s) about "sunset", expected 1`);
       if (shot.invalidCanvas || shot.invalidReady !== null) problems.push("the invalid block got a ribbon");
       return {
         pass: problems.length === 0,
         detail: describe(
-          `empty data-senja: Blue Hour (corner ${shot.corner.join(",")}, ${offBackground} levels off its background,`
+          `empty data-dentelle: Blue Hour (corner ${shot.corner.join(",")}, ${offBackground} levels off its background,`
             + ` limit ${BACKGROUND_TOLERANCE}), ribbon spread ${spread.toFixed(1)} (floor ${MIN_SPREAD});`
-            + ` data-senja="sunset": ${warned.length} warning, skipped; requests other than the page and auto.js: none`,
+            + ` data-dentelle="sunset": ${warned.length} warning, skipped; requests other than the page and auto.js: none`,
           problems,
         ),
       };

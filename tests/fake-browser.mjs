@@ -1,11 +1,11 @@
 /**
- * The small part of the browser that Senja touches, so lifecycle tests can
+ * The small part of the browser that Dentelle touches, so lifecycle tests can
  * run in Node. WebGL calls are recorded instead of executed, and animation
  * frames only run when a test advances the clock.
  *
  * Not provided by default: matchMedia (see setReducedMotion), document.fonts,
  * window.visualViewport and the Resize, Intersection and Mutation observers,
- * which Senja treats as optional (see useVisualViewport, useResizeObserver and
+ * which Dentelle treats as optional (see useVisualViewport, useResizeObserver and
  * useIntersectionObserver).
  */
 
@@ -221,11 +221,11 @@ export function installFakeBrowser() {
     hidden: false,
     body: new HTMLElement(),
     documentElement: new HTMLElement(),
-    /** Only "[data-senja]" is understood, on html, body and the children of body. */
+    /** Only "[data-dentelle]" is understood, on html, body and the children of body. */
     querySelectorAll(selector) {
-      if (selector !== "[data-senja]") return [];
+      if (selector !== "[data-dentelle]") return [];
       return [document.documentElement, document.body, ...document.body.children].filter(
-        (element) => element.dataset.senja !== undefined,
+        (element) => element.dataset.dentelle !== undefined,
       );
     },
     createElement(tag) {
@@ -386,6 +386,6 @@ export function installFakeBrowser() {
   };
 }
 
-/** The ribbon canvas that Senja inserted into `target`. */
+/** The ribbon canvas that Dentelle inserted into `target`. */
 export const ribbonCanvasOf = (target) =>
   target.children.find((child) => child instanceof HTMLCanvasElement);

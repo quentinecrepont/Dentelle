@@ -5,17 +5,17 @@ import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
 // Imports through the package's own "exports" (self-reference), as a bundler
 // resolves them. Alone in its file: the auto ribbon cannot be destroyed, and
 // node --test runs each file in its own process.
-test("a page that uses senja and senja/auto holds one library and one WebGL context", async () => {
+test("a page that uses dentelle and dentelle/auto holds one library and one WebGL context", async () => {
   const browser = installFakeBrowser();
   const block = browser.createTarget();
-  block.dataset.senja = "";
+  block.dataset.dentelle = "";
   browser.document.body.appendChild(block);
 
-  const senja = await import("senja");
-  await import("senja/auto");
-  assert.ok(ribbonCanvasOf(block), "senja/auto started a ribbon on the data-senja block");
+  const dentelle = await import("dentelle");
+  await import("dentelle/auto");
+  assert.ok(ribbonCanvasOf(block), "dentelle/auto started a ribbon on the data-dentelle block");
 
-  const ribbon = senja.createRibbon({ target: browser.createTarget() });
+  const ribbon = dentelle.createRibbon({ target: browser.createTarget() });
   assert.equal(ribbon.getMetrics().renderer, "webgl2");
   assert.equal(browser.webglContexts, 1);
   ribbon.destroy();

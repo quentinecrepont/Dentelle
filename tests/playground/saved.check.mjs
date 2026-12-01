@@ -326,9 +326,9 @@ test("back from the back-forward cache, the list shows what other tabs changed m
   // Another tab renames it while this page sits in the cache, where no storage event reaches it.
   // Written from the page itself, which gets no storage event for its own writes either.
   await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("senja.playground.saved"));
+    const data = JSON.parse(localStorage.getItem("dentelle.playground.saved"));
     data.entries[0].name = "Dusk";
-    localStorage.setItem("senja.playground.saved", JSON.stringify(data));
+    localStorage.setItem("dentelle.playground.saved", JSON.stringify(data));
   });
   assert.deepEqual(await names(page), ["Dawn"]);
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));

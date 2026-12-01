@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import * as senja from "../dist/index.js";
+import * as dentelle from "../dist/index.js";
 import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
 
-const { encodeSettings, ribbonPresets } = senja;
+const { encodeSettings, ribbonPresets } = dentelle;
 
 let instances = [];
 afterEach(() => {
@@ -14,19 +14,19 @@ function pageWith(...values) {
   const browser = installFakeBrowser();
   for (const value of values) {
     const element = browser.createTarget();
-    element.dataset.senja = value;
+    element.dataset.dentelle = value;
     browser.document.body.appendChild(element);
   }
   return browser;
 }
 
 function run() {
-  const created = senja.autoInit();
+  const created = dentelle.autoInit();
   instances.push(...created);
   return created;
 }
 
-test("creates one ribbon per data-senja element", () => {
+test("creates one ribbon per data-dentelle element", () => {
   pageWith("blue-hour", "afterglow");
   const created = run();
   assert.equal(created.length, 2);
@@ -54,11 +54,11 @@ test("warns and skips unknown values", (t) => {
   assert.equal(created.length, 1);
   assert.equal(warn.mock.callCount(), 1);
   const message = warn.mock.calls[0].arguments[0];
-  assert.ok(message.startsWith("senja:"));
+  assert.ok(message.startsWith("dentelle:"));
   assert.ok(message.includes("sunset"));
-  const [bad, good] = browser.document.querySelectorAll("[data-senja]");
-  assert.equal(bad.dataset.senjaReady, undefined);
-  assert.equal(good.dataset.senjaReady, "true");
+  const [bad, good] = browser.document.querySelectorAll("[data-dentelle]");
+  assert.equal(bad.dataset.dentelleReady, undefined);
+  assert.equal(good.dataset.dentelleReady, "true");
 });
 
 test("does not initialise twice", () => {
@@ -69,41 +69,41 @@ test("does not initialise twice", () => {
 
 test("destroy lets a later autoInit set the element up again", () => {
   const browser = pageWith("blue-hour");
-  const [element] = browser.document.querySelectorAll("[data-senja]");
+  const [element] = browser.document.querySelectorAll("[data-dentelle]");
   const [ribbon] = run();
   ribbon.destroy();
-  assert.equal(element.dataset.senjaReady, undefined);
+  assert.equal(element.dataset.dentelleReady, undefined);
   const [again] = run();
   assert.ok(again, "a second ribbon on the kept element");
-  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(element.dataset.dentelleReady, "true");
   ribbon.destroy(); // the first ribbon again: the second one keeps its mark
-  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(element.dataset.dentelleReady, "true");
   assert.equal(run().length, 0);
 });
 
-test("destroy keeps a data-senja-ready that the page set", () => {
+test("destroy keeps a data-dentelle-ready that the page set", () => {
   const browser = pageWith("afterglow");
-  const [element] = browser.document.querySelectorAll("[data-senja]");
-  element.dataset.senjaReady = "true";
+  const [element] = browser.document.querySelectorAll("[data-dentelle]");
+  element.dataset.dentelleReady = "true";
   assert.equal(run().length, 0);
-  const ribbon = senja.createRibbon({ target: element });
+  const ribbon = dentelle.createRibbon({ target: element });
   instances.push(ribbon);
   ribbon.destroy();
-  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(element.dataset.dentelleReady, "true");
   assert.equal(run().length, 0);
 });
 
-test("data-senja on body puts the ribbon on the whole page, in its own layer", () => {
+test("data-dentelle on body puts the ribbon on the whole page, in its own layer", () => {
   const browser = installFakeBrowser();
   const { body } = browser.document;
   // Blue Hour with attachment "fixed": the README's code.
-  body.dataset.senja = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
+  body.dataset.dentelle = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
   const content = browser.createTarget();
   body.appendChild(content);
   const [ribbon, ...others] = run();
   assert.equal(others.length, 0);
   assert.equal(ribbon.target, body);
-  assert.equal(body.dataset.senjaReady, "true");
+  assert.equal(body.dataset.dentelleReady, "true");
   const layer = body.children[0];
   assert.ok(ribbonCanvasOf(layer));
   assert.equal(layer.style.position, "fixed");
@@ -111,13 +111,13 @@ test("data-senja on body puts the ribbon on the whole page, in its own layer", (
   assert.equal(run().length, 0);
   ribbon.destroy();
   assert.deepEqual(body.children, [content]);
-  assert.equal(body.dataset.senjaReady, undefined);
+  assert.equal(body.dataset.dentelleReady, undefined);
   assert.equal(body.style.isolation, "");
 });
 
-test("data-senja on body with a preset name scrolls with the page", () => {
+test("data-dentelle on body with a preset name scrolls with the page", () => {
   const browser = installFakeBrowser();
-  browser.document.body.dataset.senja = "afterglow";
+  browser.document.body.dataset.dentelle = "afterglow";
   const [ribbon] = run();
   assert.equal(ribbon.getSettings().attachment, "scroll");
   assert.equal(browser.document.body.children[0].style.position, "absolute");
@@ -125,11 +125,11 @@ test("data-senja on body with a preset name scrolls with the page", () => {
 
 test("destroying another ribbon on an element that autoInit set up keeps its mark", () => {
   const browser = pageWith("blue-hour");
-  const [element] = browser.document.querySelectorAll("[data-senja]");
+  const [element] = browser.document.querySelectorAll("[data-dentelle]");
   run();
-  const other = senja.createRibbon({ target: element });
+  const other = dentelle.createRibbon({ target: element });
   instances.push(other);
   other.destroy();
-  assert.equal(element.dataset.senjaReady, "true");
+  assert.equal(element.dataset.dentelleReady, "true");
   assert.equal(run().length, 0);
 });

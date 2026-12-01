@@ -11,7 +11,7 @@ before(async () => {
 after(closeAll);
 
 const blueHour = startingSettings("blue-hour");
-const NOT_SETTING = "This file isn't a Senja setting.";
+const NOT_SETTING = "This file isn't a Dentelle setting.";
 const DROP_TEXT = "Drop a JSON file to open it";
 
 /**
@@ -153,7 +153,7 @@ test("Save keeps an imported setting under its file's name, numbered when taken"
   assert.deepEqual(errors, []);
 });
 
-test("a file that isn't a Senja setting is refused, and nothing else changes", async (t) => {
+test("a file that isn't a Dentelle setting is refused, and nothing else changes", async (t) => {
   const { page, errors } = await open(t);
   // A temporary entry already there stays as it is.
   await importByButton(page, file("hero-ribbon.json", '{"threads": 33}'));
@@ -165,7 +165,7 @@ test("a file that isn't a Senja setting is refused, and nothing else changes", a
     file("notes.txt", '{"threads": 12}'),
     file("bad.json", "{bad"),
     file("code.json", toCode({ ...blueHour, threads: 12 })),
-    file("link.json", `http://x/senja#code=${toCode({ ...blueHour, threads: 12 })}&block=footer`),
+    file("link.json", `http://x/dentelle#code=${toCode({ ...blueHour, threads: 12 })}&block=footer`),
     file("list.json", "[]"),
     file("empty.json", ""),
     { name: "binary.json", mimeType: "application/json", buffer: Buffer.from([0x00, 0xff, 0xfe, 0x7b, 0x01, 0x80]) },

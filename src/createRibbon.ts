@@ -56,7 +56,7 @@ const QUALITY_MODES: readonly string[] = ["auto", "high", "medium", "low"];
 function validateQuality(value: unknown): RibbonQuality {
   if (typeof value !== "string" || !QUALITY_MODES.includes(value)) {
     throw new TypeError(
-      `senja: "quality" must be "auto", "high", "medium" or "low" (${String(value)})`,
+      `dentelle: "quality" must be "auto", "high", "medium" or "low" (${String(value)})`,
     );
   }
   return value as RibbonQuality;
@@ -65,7 +65,7 @@ function validateQuality(value: unknown): RibbonQuality {
 const typeName = (value: unknown): string => (value === null ? "null" : typeof value);
 
 /**
- * The ribbon that autoInit() started on an element, whose `data-senja-ready`
+ * The ribbon that autoInit() started on an element, whose `data-dentelle-ready`
  * it set. Destroying that ribbon removes the attribute, so a later autoInit()
  * sets the element up again. An attribute that the page set stays.
  */
@@ -74,7 +74,7 @@ export const autoInitRibbons = new WeakMap<HTMLElement, RibbonInstance>();
 /** A preset name, or a short code applied on the base of its format. */
 function resolveBase(preset: unknown): Readonly<RibbonSettings> {
   if (typeof preset !== "string") {
-    throw new TypeError(`senja: "preset" must be a preset name or a short code (got ${typeName(preset)})`);
+    throw new TypeError(`dentelle: "preset" must be a preset name or a short code (got ${typeName(preset)})`);
   }
   return isShortCode(preset)
     ? resolveSettings(decodeSettings(preset), S1_SETTINGS)
@@ -88,7 +88,7 @@ function resolveTarget(target: unknown): HTMLElement {
     return target as HTMLElement;
   }
   const got = typeof target === "string" ? `string "${target}"` : typeName(target);
-  throw new TypeError(`senja: "target" must be an element (got ${got})`);
+  throw new TypeError(`dentelle: "target" must be an element (got ${got})`);
 }
 
 /** A ribbon on the whole page: one whose target is the page's <body> or <html>. */
@@ -642,7 +642,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       }
       if (autoInitRibbons.get(target) === instance) {
         autoInitRibbons.delete(target);
-        delete target.dataset.senjaReady;
+        delete target.dataset.dentelleReady;
       }
     },
 

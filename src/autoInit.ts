@@ -2,7 +2,7 @@ import { autoInitRibbons, createRibbon } from "./createRibbon.js";
 import type { RibbonInstance } from "./types.js";
 
 /**
- * Starts one ribbon on every `[data-senja]` element that has none yet. The
+ * Starts one ribbon on every `[data-dentelle]` element that has none yet. The
  * attribute holds a preset name or a short code; empty means the default
  * preset. An invalid value is reported with `console.warn` and skipped, so a
  * typo never breaks the page. Destroying a ribbon started here lets a later
@@ -10,17 +10,17 @@ import type { RibbonInstance } from "./types.js";
  */
 export function autoInit(root: ParentNode = document): RibbonInstance[] {
   const instances: RibbonInstance[] = [];
-  for (const element of Array.from(root.querySelectorAll<HTMLElement>("[data-senja]"))) {
-    if (element.dataset.senjaReady === "true") continue;
-    const value = (element.dataset.senja ?? "").trim();
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>("[data-dentelle]"))) {
+    if (element.dataset.dentelleReady === "true") continue;
+    const value = (element.dataset.dentelle ?? "").trim();
     try {
       const ribbon = createRibbon({ target: element, preset: value === "" ? undefined : value });
       instances.push(ribbon);
-      element.dataset.senjaReady = "true";
+      element.dataset.dentelleReady = "true";
       autoInitRibbons.set(element, ribbon);
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
-      console.warn(`senja: ignoring data-senja="${value}" (${error.message})`);
+      console.warn(`dentelle: ignoring data-dentelle="${value}" (${error.message})`);
     }
   }
   return instances;

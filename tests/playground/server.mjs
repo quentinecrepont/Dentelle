@@ -1,8 +1,8 @@
-// Serves the playground over HTTP at /senja, the address it has online: its page
-// loads every file from /senja/, so it cannot be opened from the file system.
+// Serves the playground over HTTP at /dentelle, the address it has online: its page
+// loads every file from /dentelle/, so it cannot be opened from the file system.
 //
 // Run `npm run playground`, which builds the library and copies it next to the page
-// as playground/senja.js first. HOST and PORT choose where it listens (default
+// as playground/dentelle.js first. HOST and PORT choose where it listens (default
 // 127.0.0.1, on a free port). HOST=0.0.0.0 makes it reachable from other devices on
 // the local network.
 import { createServer } from "node:http";
@@ -18,11 +18,11 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-/** Maps a URL path under /senja to a file of playground/, or throws. */
+/** Maps a URL path under /dentelle to a file of playground/, or throws. */
 function resolve(pathname) {
-  if (pathname === "/senja" || pathname === "/senja/") return join(ROOT, "index.html");
-  if (!pathname.startsWith("/senja/")) throw new Error(`not the playground: ${pathname}`);
-  const file = join(ROOT, normalize(pathname.slice("/senja/".length)));
+  if (pathname === "/dentelle" || pathname === "/dentelle/") return join(ROOT, "index.html");
+  if (!pathname.startsWith("/dentelle/")) throw new Error(`not the playground: ${pathname}`);
+  const file = join(ROOT, normalize(pathname.slice("/dentelle/".length)));
   if (!file.startsWith(ROOT)) throw new Error(`outside the playground: ${pathname}`);
   return file;
 }
@@ -55,6 +55,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const hosts = host === "0.0.0.0"
     ? Object.values(networkInterfaces()).flat().filter((entry) => entry.family === "IPv4").map((entry) => entry.address)
     : [host];
-  for (const name of hosts) console.log(`http://${name}:${port}/senja`);
+  for (const name of hosts) console.log(`http://${name}:${port}/dentelle`);
   console.log("Ctrl+C to stop.");
 }

@@ -10,24 +10,24 @@ const blueHour = startingSettings("blue-hour");
 
 test("BLOCKS and buildLink", () => {
   assert.deepEqual(BLOCKS, ["header", "section", "footer", "page"]);
-  assert.equal(buildLink("http://x", "s1.abc", "footer"), "http://x/senja#code=s1.abc&block=footer");
-  assert.equal(buildLink("http://x", "s1.abc", "page"), "http://x/senja#code=s1.abc&block=page");
+  assert.equal(buildLink("http://x", "s1.abc", "footer"), "http://x/dentelle#code=s1.abc&block=footer");
+  assert.equal(buildLink("http://x", "s1.abc", "page"), "http://x/dentelle#code=s1.abc&block=page");
 });
 
 test("htmlSnippet", () => {
   assert.equal(
     htmlSnippet(blueHour, "header"),
     [
-      '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
+      '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
       "",
-      '<header data-senja="blue-hour" style="background-color: #121315">',
+      '<header data-dentelle="blue-hour" style="background-color: #121315">',
       "  <!-- Your content -->",
       "</header>",
     ].join("\n"),
   );
   const edited = { ...blueHour, threads: 90 };
   const html = htmlSnippet(edited, "footer");
-  assert.ok(html.includes(`data-senja="${toCode(edited)}"`));
+  assert.ok(html.includes(`data-dentelle="${toCode(edited)}"`));
   assert.ok(html.includes("<footer ") && html.includes("</footer>"));
 });
 
@@ -35,9 +35,9 @@ test("htmlSnippet on the whole page: the ribbon goes on <body>", () => {
   assert.equal(
     htmlSnippet(startingSettings("afterglow"), "page"),
     [
-      '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
+      '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
       "",
-      '<body data-senja="afterglow" style="background-color: #070a14">',
+      '<body data-dentelle="afterglow" style="background-color: #070a14">',
       "  <!-- Your content -->",
       "</body>",
     ].join("\n"),
@@ -45,15 +45,15 @@ test("htmlSnippet on the whole page: the ribbon goes on <body>", () => {
   // Fixed is no starting point's: it goes in the code.
   const fixed = { ...blueHour, attachment: "fixed" };
   assert.ok(htmlSnippet(fixed, "page").includes(
-    '<body data-senja="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">'));
+    '<body data-dentelle="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">'));
 });
 
 test("npmSnippet", () => {
   assert.equal(
     npmSnippet({ ...blueHour, threads: 90, twist: 1.4 }, "header"),
     [
-      "// npm install senja",
-      'import { createRibbon } from "senja";',
+      "// npm install dentelle",
+      'import { createRibbon } from "dentelle";',
       "",
       'const target = document.querySelector("header");',
       "if (target) {",
@@ -79,8 +79,8 @@ test("npmSnippet on the whole page: document.body, and attachment only when fixe
   assert.equal(
     snippet(blueHour),
     [
-      "// npm install senja",
-      'import { createRibbon } from "senja";',
+      "// npm install dentelle",
+      'import { createRibbon } from "dentelle";',
       "",
       "createRibbon({",
       "  target: document.body,",
@@ -91,8 +91,8 @@ test("npmSnippet on the whole page: document.body, and attachment only when fixe
   assert.equal(
     snippet({ ...startingSettings("afterglow"), threads: 90, attachment: "fixed" }),
     [
-      "// npm install senja",
-      'import { createRibbon } from "senja";',
+      "// npm install dentelle",
+      'import { createRibbon } from "dentelle";',
       "",
       "createRibbon({",
       "  target: document.body,",
@@ -139,7 +139,7 @@ test("round trip", () => {
 test("parseImport refuses and trims", () => {
   assert.equal(parseImport("hello"), null);
   assert.equal(parseImport("{bad"), null);
-  assert.equal(parseImport("https://x/senja#block=footer"), null);
+  assert.equal(parseImport("https://x/dentelle#block=footer"), null);
   assert.equal(parseImport("s1.!!!"), null);
   assert.equal(parseImport(undefined), null);
   assert.deepEqual(parseImport('  {"twist": 2}  '), { ...blueHour, twist: 2 });
@@ -182,7 +182,7 @@ test("parseJsonSetting: a JSON object, with its preset as the base", () => {
 test("parseJsonSetting: JSON objects only, and never throws", () => {
   // A short code or a link is refused: files are JSON only.
   assert.equal(parseJsonSetting(toCode(blueHour)), null);
-  assert.equal(parseJsonSetting("http://x/senja#code=s1.e30"), null);
+  assert.equal(parseJsonSetting("http://x/dentelle#code=s1.e30"), null);
   assert.equal(parseJsonSetting("[]"), null);
   assert.equal(parseJsonSetting("{bad"), null);
   assert.equal(parseJsonSetting(""), null);
@@ -217,7 +217,7 @@ test("fileName", () => {
   assert.equal(fileName("Blue Hour 2"), "blue-hour-2.json");
   assert.equal(fileName("Hero, warmer!"), "hero-warmer.json");
   assert.equal(fileName("Été"), "ete.json");
-  assert.equal(fileName("夕焼け"), "senja-settings.json");
+  assert.equal(fileName("夕焼け"), "dentelle-settings.json");
 });
 
 test("claudeText", () => {
@@ -225,17 +225,17 @@ test("claudeText", () => {
   const json = jsonText(blueHour);
   const link = buildLink(origin, toCode(blueHour), "section");
   const expected = [
-    "Add a Senja ribbon of light behind a section of this site.",
+    "Add a Dentelle ribbon of light behind a section of this site.",
     "",
-    "1. Install it: npm install senja",
-    "2. Save these settings as senja/blue-hour.json:",
+    "1. Install it: npm install dentelle",
+    "2. Save these settings as dentelle/blue-hour.json:",
     json,
     "3. Once the element exists, create the ribbon:",
-    '   import { createRibbon } from "senja";',
-    '   import settings from "./senja/blue-hour.json";',
+    '   import { createRibbon } from "dentelle";',
+    '   import settings from "./dentelle/blue-hour.json";',
     "   createRibbon({ target: <the element>, ...settings });",
     "   In TypeScript, write ...(settings as RibbonOptions), with",
-    '   import type { RibbonOptions } from "senja": JSON strings are typed',
+    '   import type { RibbonOptions } from "dentelle": JSON strings are typed',
     "   as plain strings.",
     "4. Set the element's CSS background to #121315, so its text stays",
     "   readable before the ribbon draws.",
@@ -245,14 +245,14 @@ test("claudeText", () => {
     "Keep the settings in that JSON file. To tune them again, open",
     `${link}, export, and replace the file.`,
     "",
-    `API: ${origin}/senja/llms.txt`,
+    `API: ${origin}/dentelle/llms.txt`,
   ].join("\n");
   assert.equal(claudeText({ settings: blueHour, block: "section", name: "Blue Hour", origin }), expected);
-  assert.ok(claudeText({ settings: blueHour, block: "header", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's header."));
-  assert.ok(claudeText({ settings: blueHour, block: "footer", name: "x", origin }).startsWith("Add a Senja ribbon of light behind this site's footer."));
+  assert.ok(claudeText({ settings: blueHour, block: "header", name: "x", origin }).startsWith("Add a Dentelle ribbon of light behind this site's header."));
+  assert.ok(claudeText({ settings: blueHour, block: "footer", name: "x", origin }).startsWith("Add a Dentelle ribbon of light behind this site's footer."));
   const fixed = { ...blueHour, attachment: "fixed" };
   const page = claudeText({ settings: fixed, block: "page", name: "x", origin });
-  assert.ok(page.startsWith("Add a Senja ribbon of light behind this site's whole page."));
+  assert.ok(page.startsWith("Add a Dentelle ribbon of light behind this site's whole page."));
   assert.ok(page.includes('"attachment": "fixed"'));
   assert.ok(page.includes("createRibbon({ target: document.body, ...settings });"));
   assert.ok(page.includes(`4. Set <body>'s CSS background to ${fixed.background}, so its text stays`));

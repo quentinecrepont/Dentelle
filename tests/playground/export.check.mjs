@@ -81,7 +81,7 @@ async function importCode(page, value) {
 }
 
 /**
- * Sets the address's hash, as a link pasted into a tab already on /senja
+ * Sets the address's hash, as a link pasted into a tab already on /dentelle
  * does, and waits until the page's own hashchange listeners have run.
  */
 const setHash = (page, hash) => page.evaluate((next) => new Promise((resolve) => {
@@ -227,7 +227,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
   assert.equal(await pressed(preset(other, "blue-hour")), "false");
   assert.equal(await pressed(blockButton(other, "footer")), "true");
   assert.equal(await other.evaluate(() => location.hash), "");
-  assert.equal(await other.evaluate(() => location.pathname), "/senja");
+  assert.equal(await other.evaluate(() => location.pathname), "/dentelle");
   assert.equal(await text(other, "#count"), "90 threads");
   await openExport(other);
   assert.equal(await text(other, "#export-title"), 'Export "Shared setting"');
@@ -242,7 +242,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
   assert.equal(await pressed(blockButton(other, "header")), "true");
 
   // A setting equal to a starting point still opens as shared.
-  const third = await openPlayground(browser, { context, path: `/senja#code=${toCode(afterglow)}&block=section` });
+  const third = await openPlayground(browser, { context, path: `/dentelle#code=${toCode(afterglow)}&block=section` });
   assert.deepEqual(await savedList(third.page), [{ text: "Shared setting\nNot saved yet", pressed: "true" }]);
   assert.equal(await pressed(preset(third.page, "afterglow")), "false");
   assert.equal(await pressed(blockButton(third.page, "section")), "true");
@@ -252,7 +252,7 @@ test("an exported link opens the same setting, on its block, as a Shared setting
 });
 
 test("a link that can't be read opens the page as usual, with a note until the next action", async (t) => {
-  const { page, errors } = await open(t, { path: "/senja#code=s1.!!!&block=nav" });
+  const { page, errors } = await open(t, { path: "/dentelle#code=s1.!!!&block=nav" });
   assert.equal(await text(page, "#saved-note"), "This link's setting can't be read.");
   assert.equal(await pressed(preset(page, "blue-hour")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "true");
@@ -263,7 +263,7 @@ test("a link that can't be read opens the page as usual, with a note until the n
   assert.deepEqual(errors, []);
 });
 
-test("a link pasted into a tab already open on /senja opens its setting, on its block", async (t) => {
+test("a link pasted into a tab already open on /dentelle opens its setting, on its block", async (t) => {
   const { page, errors, origin } = await open(t);
   assert.equal(await pressed(preset(page, "blue-hour")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "true");
@@ -275,7 +275,7 @@ test("a link pasted into a tab already open on /senja opens its setting, on its 
   assert.equal(await pressed(blockButton(page, "footer")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "false");
   assert.equal(await page.evaluate(() => location.hash), "");
-  assert.equal(await page.evaluate(() => location.pathname), "/senja");
+  assert.equal(await page.evaluate(() => location.pathname), "/dentelle");
   assert.equal(await text(page, "#count"), "90 threads");
   await openExport(page);
   await tab(page, "JSON").click();
@@ -319,7 +319,7 @@ test("Open a code with a pasted link selects the link's block too", async (t) =>
 
   // A link with an unknown block, or a short code, leaves the block as it is.
   await openExport(page);
-  await importCode(page, `${origin}/senja#code=${toCode(afterglow)}&block=nav`);
+  await importCode(page, `${origin}/dentelle#code=${toCode(afterglow)}&block=nav`);
   await page.waitForFunction(() => !document.getElementById("export-dialog").open);
   assert.equal(await pressed(blockButton(page, "footer")), "true");
   await openExport(page);

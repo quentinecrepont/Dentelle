@@ -23,7 +23,7 @@ export async function launch() {
 }
 
 export async function openPlayground(browser, {
-  path = "/senja",
+  path = "/dentelle",
   reducedMotion = false,
   viewport = { width: 1440, height: 900 },
   context,

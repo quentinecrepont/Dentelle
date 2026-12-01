@@ -21,7 +21,7 @@ const tagOf = (block) => (block === "page" ? "body" : block);
 
 /** @param {string} origin @param {string} code @param {string} block */
 export function buildLink(origin, code, block) {
-  return `${origin}/senja#code=${code}&block=${block}`;
+  return `${origin}/dentelle#code=${code}&block=${block}`;
 }
 
 /** @param {string} hash @returns {{ code: string | null, block: string | null }} */
@@ -103,9 +103,9 @@ export function presetValue(settings) {
 export function htmlSnippet(settings, block) {
   const tag = tagOf(block);
   return [
-    '<script type="module" src="https://unpkg.com/senja@0.5"></script>',
+    '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
     "",
-    `<${tag} data-senja="${presetValue(settings)}" style="background-color: ${settings.background}">`,
+    `<${tag} data-dentelle="${presetValue(settings)}" style="background-color: ${settings.background}">`,
     "  <!-- Your content -->",
     `</${tag}>`,
   ].join("\n");
@@ -134,8 +134,8 @@ export function npmSnippet(settings, block, prefer) {
   }
   if (page) {
     return [
-      "// npm install senja",
-      'import { createRibbon } from "senja";',
+      "// npm install dentelle",
+      'import { createRibbon } from "dentelle";',
       "",
       "createRibbon({",
       ...lines,
@@ -143,8 +143,8 @@ export function npmSnippet(settings, block, prefer) {
     ].join("\n");
   }
   return [
-    "// npm install senja",
-    'import { createRibbon } from "senja";',
+    "// npm install dentelle",
+    'import { createRibbon } from "dentelle";',
     "",
     `const target = document.querySelector(${JSON.stringify(block)});`,
     "if (target) {",
@@ -170,7 +170,7 @@ export function fileName(name) {
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return slug ? `${slug}.json` : "senja-settings.json";
+  return slug ? `${slug}.json` : "dentelle-settings.json";
 }
 
 /** @param {{ settings: RibbonSettings, block: string, name: string, origin: string }} input */
@@ -179,19 +179,19 @@ export function claudeText({ settings, block, name, origin }) {
   const link = buildLink(origin, toCode(settings), block);
   const page = block === "page";
   return [
-    `Add a Senja ribbon of light behind ${DESCRIPTIONS[block]}.`,
+    `Add a Dentelle ribbon of light behind ${DESCRIPTIONS[block]}.`,
     "",
-    "1. Install it: npm install senja",
-    `2. Save these settings as senja/${file}:`,
+    "1. Install it: npm install dentelle",
+    `2. Save these settings as dentelle/${file}:`,
     jsonText(settings),
     "3. Once the element exists, create the ribbon:",
-    '   import { createRibbon } from "senja";',
-    `   import settings from "./senja/${file}";`,
+    '   import { createRibbon } from "dentelle";',
+    `   import settings from "./dentelle/${file}";`,
     page
       ? "   createRibbon({ target: document.body, ...settings });"
       : "   createRibbon({ target: <the element>, ...settings });",
     "   In TypeScript, write ...(settings as RibbonOptions), with",
-    '   import type { RibbonOptions } from "senja": JSON strings are typed',
+    '   import type { RibbonOptions } from "dentelle": JSON strings are typed',
     "   as plain strings.",
     page
       ? `4. Set <body>'s CSS background to ${settings.background}, so its text stays`
@@ -203,6 +203,6 @@ export function claudeText({ settings, block, name, origin }) {
     "Keep the settings in that JSON file. To tune them again, open",
     `${link}, export, and replace the file.`,
     "",
-    `API: ${origin}/senja/llms.txt`,
+    `API: ${origin}/dentelle/llms.txt`,
   ].join("\n");
 }

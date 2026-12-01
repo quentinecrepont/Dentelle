@@ -3,11 +3,11 @@ import { defineConfig, type Plugin } from "vite";
 /**
  * Removes comments, indentation and blank lines from the GLSL sources.
  * Bundlers cannot minify text inside strings, so without this step every
- * application using Senja would ship the shader comments.
+ * application using Dentelle would ship the shader comments.
  */
 function minifyGlsl(): Plugin {
   return {
-    name: "senja:minify-glsl",
+    name: "dentelle:minify-glsl",
     transform(code, id) {
       if (!id.includes("/src/shaders/")) return null;
       return code.replace(
@@ -26,8 +26,8 @@ function minifyGlsl(): Plugin {
 }
 
 // Two builds, so that no file imports a shared chunk:
-//   vite build              dist/index.js, the library ("senja"), and
-//                           dist/auto-module.js ("senja/auto" in a bundler),
+//   vite build              dist/index.js, the library ("dentelle"), and
+//                           dist/auto-module.js ("dentelle/auto" in a bundler),
 //                           which imports index.js: one copy of the library.
 //   vite build --mode auto  dist/auto.js, for a <script> tag (unpkg, jsDelivr,
 //                           self-hosting). It must work from any URL and when

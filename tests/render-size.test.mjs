@@ -6,7 +6,7 @@ import { renderSize } from "../.test-dist/renderSize.js";
 const GPU_LIMIT = 16384;
 const RESOLUTIONS = QUALITY_LEVELS.map((level) => level.resolution);
 
-/** The sizes of senja 0.1.0 before the cap, as renderer.ts computed them. */
+/** The sizes of dentelle 0.1.0 before the cap, as renderer.ts computed them. */
 function uncapped(width, height, devicePixelRatio, resolution) {
   const screen = Math.min(3, devicePixelRatio || 1);
   const internal = Math.min(resolution, screen);

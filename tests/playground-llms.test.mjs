@@ -7,8 +7,8 @@ const text = await readFile(new URL("../playground/llms.txt", import.meta.url), 
 const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
 test("llms.txt opens with the name and the package's version", () => {
-  assert.ok(text.startsWith("# Senja"));
-  assert.ok(text.includes(`Senja ${version} is`));
+  assert.ok(text.startsWith("# Dentelle"));
+  assert.ok(text.includes(`Dentelle ${version} is`));
 });
 
 test("llms.txt names every setting key and starting point", () => {
@@ -22,17 +22,17 @@ test("llms.txt names every setting key and starting point", () => {
 
 test("llms.txt covers the API surface and the links", () => {
   for (const word of [
-    "data-senja", "s1.", "createRibbon", "update", "pause", "play", "destroy",
+    "data-dentelle", "s1.", "createRibbon", "update", "pause", "play", "destroy",
     "respectReducedMotion",
-    "https://github.com/quentinecrepont/Senja",
-    "https://quentinecrepont.com/senja",
+    "https://github.com/quentinecrepont/Dentelle",
+    "https://quentinecrepont.com/dentelle",
   ]) {
     assert.ok(text.includes(word), `missing ${word}`);
   }
 });
 
 test("llms.txt's HTML examples give each preset its own background", () => {
-  const examples = [...text.matchAll(/data-senja="([a-z-]+)" style="background-color: (#[\da-f]+)"/g)];
+  const examples = [...text.matchAll(/data-dentelle="([a-z-]+)" style="background-color: (#[\da-f]+)"/g)];
   assert.ok(examples.length > 0, "no HTML example with a preset and a background");
   for (const [, id, color] of examples) {
     assert.equal(color, startingSettings(id).background, `background of the ${id} example`);

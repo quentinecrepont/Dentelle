@@ -16,7 +16,9 @@ import { STARTING_POINTS, fromCode, hexOrNull } from "./settings.js";
  * }} SavedStore
  */
 
-export const STORAGE_KEY = "senja.playground.saved";
+export const STORAGE_KEY = "dentelle.playground.saved";
+/** Where the list was kept before the library was renamed from Senja. Read until the first write. */
+export const FORMER_STORAGE_KEY = "senja.playground.saved";
 export const NAME_MAX = 40;
 
 const STARTING_IDS = STARTING_POINTS.map((point) => point.id);
@@ -67,9 +69,13 @@ export function createSavedStore(storage) {
   /** @type {Entry[]} */
   let list = [];
 
-  /** The stored list as written, unreadable entries included. Throws when the storage does. */
+  /**
+   * The stored list as written, unreadable entries included. Throws when the
+   * storage does. A list saved under the former key reads until the first
+   * write moves it to the current one.
+   */
   function readStored() {
-    const text = storage.getItem(STORAGE_KEY);
+    const text = storage.getItem(STORAGE_KEY) ?? storage.getItem(FORMER_STORAGE_KEY);
     if (text === null) return [];
     try {
       const data = JSON.parse(text);

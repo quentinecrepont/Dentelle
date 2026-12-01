@@ -17,16 +17,16 @@ test("the build has no shared chunk: auto-module.js imports index.js and nothing
 
 test("dist/auto.js works alone, without the files next to it", async (t) => {
   // As served by a CDN under another path, or copied to a site on its own.
-  const directory = mkdtempSync(join(tmpdir(), "senja-auto-"));
+  const directory = mkdtempSync(join(tmpdir(), "dentelle-auto-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const copy = join(directory, "auto.js");
   copyFileSync(new URL("../dist/auto.js", import.meta.url), copy);
 
   const browser = installFakeBrowser();
   const block = browser.createTarget();
-  block.dataset.senja = "";
+  block.dataset.dentelle = "";
   browser.document.body.appendChild(block);
   await import(pathToFileURL(copy).href);
-  assert.equal(block.dataset.senjaReady, "true");
+  assert.equal(block.dataset.dentelleReady, "true");
   assert.ok(ribbonCanvasOf(block));
 });

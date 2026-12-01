@@ -37,7 +37,7 @@ export const S1_ADDED: Readonly<Pick<RibbonSettings, AddedKey>> = Object.freeze(
 /** Every setting an s1 code is read against. */
 export const S1_SETTINGS: Readonly<RibbonSettings> = Object.freeze({ ...S1_BASE, ...S1_ADDED });
 
-const invalid = (): TypeError => new TypeError("senja: invalid code");
+const invalid = (): TypeError => new TypeError("dentelle: invalid code");
 
 const sameValue = (a: unknown, b: unknown): boolean =>
   Array.isArray(a) && Array.isArray(b)

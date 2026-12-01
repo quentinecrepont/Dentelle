@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import * as senja from "../dist/index.js";
+import * as dentelle from "../dist/index.js";
 import { S1_BASE } from "../.test-dist/shortCode.js";
 import { installFakeBrowser, ribbonCanvasOf } from "./fake-browser.mjs";
 
-const { encodeSettings, ribbonPresets } = senja;
+const { encodeSettings, ribbonPresets } = dentelle;
 
 // The shared context lives as long as a ribbon uses it, so every test
 // destroys its ribbons to start the next one on a clean page.
 const created = [];
 function createRibbon(options) {
-  const ribbon = senja.createRibbon(options);
+  const ribbon = dentelle.createRibbon(options);
   created.push(ribbon);
   return ribbon;
 }
@@ -350,10 +350,10 @@ test("update switches the quality mode at once", () => {
 test("rejects an unknown quality before touching the page", () => {
   const browser = installFakeBrowser();
   const target = browser.createTarget();
-  assert.throws(() => senja.createRibbon({ target, quality: "ultra" }), /^TypeError: senja: /);
+  assert.throws(() => dentelle.createRibbon({ target, quality: "ultra" }), /^TypeError: dentelle: /);
   assert.equal(target.children.length, 0);
   const ribbon = createRibbon({ target });
-  assert.throws(() => ribbon.update({ quality: "ultra" }), /^TypeError: senja: /);
+  assert.throws(() => ribbon.update({ quality: "ultra" }), /^TypeError: dentelle: /);
   assert.equal(ribbon.getMetrics().qualityLevel, 0);
 });
 
@@ -450,7 +450,7 @@ test("rejects a target that is not an element, before touching the page", () => 
   for (const [target, got] of [[null, "null"], [".hero", 'string ".hero"'], [42, "number"], [{}, "object"]]) {
     assert.throws(
       () => createRibbon({ target }),
-      (error) => error instanceof TypeError && error.message === `senja: "target" must be an element (got ${got})`,
+      (error) => error instanceof TypeError && error.message === `dentelle: "target" must be an element (got ${got})`,
     );
   }
   assert.equal(browser.document.body.children.length, 0);
@@ -461,7 +461,7 @@ test("rejects a target that is not an element, before touching the page", () => 
 test("rejects a preset that is not a string", () => {
   const browser = installFakeBrowser();
   const target = browser.createTarget();
-  const message = /^TypeError: senja: "preset" must be a preset name or a short code \(got number\)$/;
+  const message = /^TypeError: dentelle: "preset" must be a preset name or a short code \(got number\)$/;
   assert.throws(() => createRibbon({ target, preset: 42 }), message);
   assert.equal(target.children.length, 0);
   const ribbon = createRibbon({ target });
@@ -487,7 +487,7 @@ test("length, end fade and sharp zone are clamped and checked like the other num
   const target = browser.createTarget();
   assert.throws(
     () => createRibbon({ target, endFade: "x" }),
-    /^TypeError: senja: "endFade" must be a finite number \(x\)$/,
+    /^TypeError: dentelle: "endFade" must be a finite number \(x\)$/,
   );
   assert.equal(target.children.length, 0);
 });
@@ -822,7 +822,7 @@ test("after a context restore the animation goes on without a jump, and the fram
 /** The textures that one ribbon holds once it draws, on a page where nothing goes wrong. */
 function texturesOfOneRibbon() {
   const browser = installFakeBrowser();
-  const ribbon = senja.createRibbon({ target: browser.createTarget() });
+  const ribbon = dentelle.createRibbon({ target: browser.createTarget() });
   browser.advance(100);
   const textures = browser.canvases[0].gl.liveTextures;
   ribbon.destroy();
@@ -1176,7 +1176,7 @@ test("an invalid attachment throws before the page is touched", () => {
   const browser = installFakeBrowser();
   assert.throws(
     () => createRibbon({ attachment: "sticky" }),
-    /^TypeError: senja: "attachment" must be one of "scroll", "fixed" \(sticky\)$/,
+    /^TypeError: dentelle: "attachment" must be one of "scroll", "fixed" \(sticky\)$/,
   );
   assert.equal(browser.document.body.children.length, 0);
   assert.equal(browser.document.body.style.isolation, "");

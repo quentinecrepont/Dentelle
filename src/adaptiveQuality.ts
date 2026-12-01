@@ -39,7 +39,7 @@ export interface AdaptiveQualityState {
   level: number;
   poorSamples: number;
   stableSamples: number;
-  /** Frame interval treated as normal. It rises when a slowdown is outside Senja's control. */
+  /** Frame interval treated as normal. It rises when a slowdown is outside Dentelle's control. */
   baselineIntervalMs: number;
   probe: QualityProbe | null;
   /**
@@ -80,7 +80,7 @@ export function percentile(values: readonly number[], ratio: number): number {
 /**
  * Updates the adaptive quality level from one sample of frame intervals.
  *
- * Slow frames do not always come from Senja: power-saving modes cap the
+ * Slow frames do not always come from Dentelle: power-saving modes cap the
  * browser at 30 Hz, and the page itself can be busy. Before lowering quality,
  * the lowest level is tested for one sample. If frames do not get faster,
  * the previous level returns and the measured cadence becomes the new normal.
@@ -143,7 +143,7 @@ export function evaluateQualitySample(
         probe: null,
       };
     }
-    // Senja was the cause: keep the step down from the original level.
+    // Dentelle was the cause: keep the step down from the original level.
     return {
       ...state,
       level: state.probe.toLevel,

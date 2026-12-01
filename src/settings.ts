@@ -52,7 +52,7 @@ export const clamp = (value: number, min: number, max: number): number =>
 /** NaN and infinite values would reach the shader and break the ribbon. */
 export function requireFiniteNumber(name: string, value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new TypeError(`senja: "${name}" must be a finite number (${String(value)})`);
+    throw new TypeError(`dentelle: "${name}" must be a finite number (${String(value)})`);
   }
   return value;
 }
@@ -62,7 +62,7 @@ export function normalizeHexColor(name: string, value: unknown): string {
     ? /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value.trim())
     : null;
   if (!match?.[1]) {
-    throw new TypeError(`senja: "${name}" must be a hex color like #rrggbb (${String(value)})`);
+    throw new TypeError(`dentelle: "${name}" must be a hex color like #rrggbb (${String(value)})`);
   }
   const hex = match[1].length === 3
     ? [...match[1]].map((character) => character.repeat(2)).join("")
@@ -75,12 +75,12 @@ function requireOneOf<T extends string>(name: string, value: unknown, allowed: r
     return value as T;
   }
   const list = allowed.map((entry) => `"${entry}"`).join(", ");
-  throw new TypeError(`senja: "${name}" must be one of ${list} (${String(value)})`);
+  throw new TypeError(`dentelle: "${name}" must be one of ${list} (${String(value)})`);
 }
 
 function resolveColorStops(value: unknown): readonly string[] {
   if (!Array.isArray(value) || value.length < 2 || value.length > 6) {
-    throw new TypeError(`senja: "colorStops" must be an array of 2 to 6 hex colors`);
+    throw new TypeError(`dentelle: "colorStops" must be an array of 2 to 6 hex colors`);
   }
   return Object.freeze(value.map((color) => normalizeHexColor("colorStops", color)));
 }
@@ -89,7 +89,7 @@ export function resolvePreset(name: string): Readonly<RibbonSettings> {
   // Not Object.hasOwn: Safari 15.0 to 15.3 have WebGL2 but not that method.
   if (!Object.prototype.hasOwnProperty.call(ribbonPresets, name)) {
     const valid = Object.keys(ribbonPresets).map((key) => `"${key}"`).join(", ");
-    throw new TypeError(`senja: unknown preset "${String(name)}", expected one of ${valid}`);
+    throw new TypeError(`dentelle: unknown preset "${String(name)}", expected one of ${valid}`);
   }
   return ribbonPresets[name as keyof typeof ribbonPresets];
 }

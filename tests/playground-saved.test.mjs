@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName, nameFromFile,
+  STORAGE_KEY, FORMER_STORAGE_KEY, NAME_MAX, createSavedStore, newId, nextName, cleanName, nameFromFile,
 } from "../playground/saved.js";
 import { startingSettings, toCode } from "../playground/settings.js";
 
@@ -24,8 +24,23 @@ const stored = (storage) => JSON.parse(storage.getItem(STORAGE_KEY));
 const write = (storage, entries) => storage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, entries }));
 
 test("constants", () => {
-  assert.equal(STORAGE_KEY, "senja.playground.saved");
+  assert.equal(STORAGE_KEY, "dentelle.playground.saved");
+  assert.equal(FORMER_STORAGE_KEY, "senja.playground.saved");
   assert.equal(NAME_MAX, 40);
+});
+
+test("a list saved before the rename still reads, and the first write moves it", () => {
+  const x = entry();
+  const y = entry({ name: "Dusk" });
+  const storage = fakeStorage(new Map([[FORMER_STORAGE_KEY, JSON.stringify({ v: 1, entries: [x] })]]));
+  const store = createSavedStore(storage);
+  assert.deepEqual(store.entries(), [x]);
+  assert.deepEqual(store.add(y), { ok: true });
+  assert.deepEqual(stored(storage), { v: 1, entries: [x, y] });
+  // Emptied under the current key, the list stays empty: the former one is not read again.
+  store.remove(x.id);
+  store.remove(y.id);
+  assert.deepEqual(createSavedStore(storage).entries(), []);
 });
 
 test("an entry added is there for a new store on the same storage", () => {

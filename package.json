@@ -1,6 +1,6 @@
 {
-  "name": "senja",
-  "version": "0.5.1",
+  "name": "dentelle",
+  "version": "0.6.0",
   "description": "Physically inspired light ribbons for web page backgrounds.",
   "license": "MIT",
   "author": "Quentin Ecrepont",
@@ -25,9 +25,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/quentinecrepont/senja.git"
+    "url": "git+https://github.com/quentinecrepont/dentelle.git"
   },
-  "homepage": "https://quentinecrepont.com/senja",
+  "homepage": "https://quentinecrepont.com/dentelle",
   "keywords": [
     "webgl2",
     "glsl",
@@ -48,7 +48,7 @@
     "test:visual": "npm run build && node tests/visual/checks.mjs",
     "test:playground": "npm run build && npm run playground:lib && node --test --test-concurrency=1 \"tests/playground/*.check.mjs\"",
     "playground": "npm run build && npm run playground:lib && node tests/playground/server.mjs",
-    "playground:lib": "node -e \"require('node:fs').copyFileSync('dist/index.js', 'playground/senja.js')\"",
+    "playground:lib": "node -e \"require('node:fs').copyFileSync('dist/index.js', 'playground/dentelle.js')\"",
     "prepare": "npm run build"
   },
   "devDependencies": {

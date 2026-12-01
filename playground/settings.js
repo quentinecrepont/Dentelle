@@ -1,6 +1,6 @@
 // Settings logic for the playground. Pure: no DOM. Mirrors the library's own
 // checks (src/settings.ts) so anything createRibbon accepts opens here.
-import { encodeSettings, decodeSettings, ribbonPresets } from "./senja.js";
+import { encodeSettings, decodeSettings, ribbonPresets } from "./dentelle.js";
 
 /** @typedef {"blue-hour" | "nacreous-cloud" | "afterglow"} StartingId */
 /** @typedef {Record<string, any>} RibbonSettings */

@@ -188,7 +188,7 @@ test("Export with Page gives the <body> snippet, document.body and a block=page 
   await openExport(page);
   const html = await text(page, "#export-text");
   assert.equal(html, htmlSnippet(fixed, "page"));
-  assert.ok(html.includes(`<body data-senja="${toCode(fixed)}" style="background-color: #121315">`));
+  assert.ok(html.includes(`<body data-dentelle="${toCode(fixed)}" style="background-color: #121315">`));
   assert.ok(html.endsWith("</body>"));
   assert.equal(await text(page, "#export-link"), buildLink(origin, toCode(fixed), "page"));
   assert.equal(await text(page, "#export-code"), toCode(fixed));
@@ -201,7 +201,7 @@ test("Export with Page gives the <body> snippet, document.body and a block=page 
   await tab(page, "JSON").click();
   assert.equal(await page.locator("#export-json").inputValue(), jsonText(fixed));
   await tab(page, "Claude Code").click();
-  assert.ok((await text(page, "#export-text")).startsWith("Add a Senja ribbon of light behind this site's whole page."));
+  assert.ok((await text(page, "#export-text")).startsWith("Add a Dentelle ribbon of light behind this site's whole page."));
 
   // Scrolls with the page is every starting point's own: npm leaves it out.
   await page.keyboard.press("Escape");
@@ -214,7 +214,7 @@ test("Export with Page gives the <body> snippet, document.body and a block=page 
 });
 
 test("a link with block=page opens the Page preview, with its Background", async (t) => {
-  const { page, errors, origin } = await open(t, { path: `/senja#code=${toCode(fixed)}&block=page` });
+  const { page, errors, origin } = await open(t, { path: `/dentelle#code=${toCode(fixed)}&block=page` });
   assert.equal(await pressed(blockButton(page, "page")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "false");
   assert.equal(await page.locator(PAGE).isVisible(), true);

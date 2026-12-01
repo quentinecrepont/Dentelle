@@ -1,5 +1,5 @@
 // Compiled, never run: it checks what a TypeScript user of the package sees.
-// `tsc -p tsconfig.test.json` resolves "senja" to dist/index.d.ts.
+// `tsc -p tsconfig.test.json` resolves "dentelle" to dist/index.d.ts.
 import {
   autoInit,
   createRibbon,
@@ -19,7 +19,7 @@ import {
   type RibbonResponse,
   type RibbonSettings,
   type RibbonUpdateOptions,
-} from "senja";
+} from "dentelle";
 
 const preset: RibbonPresetName = "afterglow";
 const quality: RibbonQuality = "auto";

@@ -1,45 +1,45 @@
-# Senja
+# Dentelle
 
 Ribbons of light for website backgrounds.
 
 ![Blue Hour: a ribbon of fine light threads twisting slowly on a dark background](docs/blue-hour.gif)
 
-Senja draws an animated ribbon of light behind one block of your website (a hero, a section, a footer) or behind the whole page.
+Dentelle draws an animated ribbon of light behind one block of your website (a hero, a section, a footer) or behind the whole page.
 
 It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws every thread live on the GPU. No video or image to load, and no runtime dependencies.
 
-[Try the playground](https://quentinecrepont.com/senja)
+[Try the playground](https://quentinecrepont.com/dentelle)
 
 |                          |                                    |
 | ------------------------ | ---------------------------------- |
-| **Version**              | 0.5.1                              |
+| **Version**              | 0.6.0                              |
 | **Language**             | TypeScript                         |
 | **Renderer**             | WebGL2 / GLSL, with a CSS fallback |
 | **Runtime dependencies** | 0                                  |
 | **Module format**        | ES modules                         |
 | **Weight**               | 16.7 KB gzip                       |
 
-## Why Senja
+## Why Dentelle
 
 Some websites open on a ribbon of light. A few fine threads, twisting slowly behind the headline.
 
 I wanted that on my own projects, with full control over it: how much it twists, how turbulent it gets, which noise shapes it, how it moves.
 
-The gradient tools I tried couldn't draw it. So I built Senja.
+The gradient tools I tried couldn't draw it. So I built Dentelle.
 
 You get the shape, the motion, the camera, the lens and the light. The look stays yours.
 
 ## About the name
 
-Senja means dusk in Indonesian and Malay.
+Dentelle is French for lace: fine threads that make a light, open pattern. In French, *c'est de la dentelle* also means delicate, precise work.
 
 The project started as a twilight simulator: a physically based sky, with the sun just below the horizon. Then it became a ribbon of light. For the threads, I had Jolyne in mind, from JoJo's Bizarre Adventure. She can unravel her own body into string.
 
-The sky is still there, in the colors of Afterglow. So I kept the name.
+Its first name was Senja, dusk in Indonesian and Malay. npm turned it down as too close to existing packages, so the ribbon took the name of its threads.
 
 ## How I made it
 
-I built Senja with Claude Code. I decided what it should do, and how the light should look and move. I chose the range of every setting, tested each one and tuned the presets.
+I built Dentelle with Claude Code. I decided what it should do, and how the light should look and move. I chose the range of every setting, tested each one and tuned the presets.
 
 A few of those decisions:
 
@@ -63,11 +63,11 @@ A ribbon of light should stay sharp, like vector strokes. Now each thread moves 
 
 I wanted the blur of a camera lens.
 
-Senja finds the nearest and farthest visible parts of the ribbon, and focuses between them. `focus` moves that point. The farther a thread is from it, the blurrier it gets. `aperture` sets how much.
+Dentelle finds the nearest and farthest visible parts of the ribbon, and focuses between them. `focus` moves that point. The farther a thread is from it, the blurrier it gets. `aperture` sets how much.
 
 The blur takes the shape of the lens diaphragm. `blades: 2` gives round bokeh. From 3 to 9, it becomes a polygon.
 
-Turning the ribbon toward the camera used to make bright starbursts. Thread segments got smaller than a pixel, and their direction went wild. Senja now reads each thread's direction over several pixels, and fades segments that get too small.
+Turning the ribbon toward the camera used to make bright starbursts. Thread segments got smaller than a pixel, and their direction went wild. Dentelle now reads each thread's direction over several pixels, and fades segments that get too small.
 
 ### Light that behaves like light
 
@@ -77,19 +77,19 @@ Highlights roll off toward white the way film does, instead of clipping. `respon
 
 Colors blend in OKLCH. A gradient from blue to pink stays colorful in the middle. Next to a near-gray stop, like white, they blend in OKLab instead, so the hue doesn't sweep through other colors on the way.
 
-The halo around the ribbon first showed faint stripes above the threads. Senja now blurs a smoothed copy of the image, and a visual test checks the stripes stay gone.
+The halo around the ribbon first showed faint stripes above the threads. Dentelle now blurs a smoothed copy of the image, and a visual test checks the stripes stay gone.
 
 ### Grain without a pattern
 
 Grain is off by default. When you turn it on, it shouldn't draw a pattern.
 
-My first grain did: a faint repeating texture. It came from the random function, and from resizing the grain to fit the screen. Senja now draws it at the screen's own resolution, mostly in the midtones, like film.
+My first grain did: a faint repeating texture. It came from the random function, and from resizing the grain to fit the screen. Dentelle now draws it at the screen's own resolution, mostly in the midtones, like film.
 
 ### One block, one ribbon
 
 The same settings don't look the same on a 16:9 hero and on a thin footer.
 
-Senja frames each block like a camera: a 40° vertical view, and never more than 75° across. On a very wide block, the ribbon doesn't stretch.
+Dentelle frames each block like a camera: a 40° vertical view, and never more than 75° across. On a very wide block, the ribbon doesn't stretch.
 
 Backgrounds render at their exact hex value. Give a footer the same color as the page, and you won't see where the block starts. That holds where the browser has float render targets. On the 8-bit fallback, a dark background can come out a few levels lighter.
 
@@ -99,16 +99,16 @@ A background shouldn't make a website feel slow. Even on an old phone, in a pack
 
 Every ribbon on a page shares one WebGL context. Each one pauses when it leaves the screen, or when the tab is hidden, and gives its GPU memory back until it returns.
 
-A ribbon that doesn't move isn't redrawn. And Senja never draws more than 60 frames per second, even on a 120 Hz screen. A background doesn't need more.
+A ribbon that doesn't move isn't redrawn. And Dentelle never draws more than 60 frames per second, even on a 120 Hz screen. A background doesn't need more.
 
-With `quality: "auto"`, Senja watches its frame times. When frames run late, it lowers its internal resolution and detail. When the device catches up, it goes back to full quality.
+With `quality: "auto"`, Dentelle watches its frame times. When frames run late, it lowers its internal resolution and detail. When the device catches up, it goes back to full quality.
 
 It never touches your settings: the ribbon keeps the shape, colors and motion you chose. This logic comes from [Pardigon](https://github.com/quentinecrepont/Pardigon), my film grain library.
 
 ## Install
 
 ```sh
-npm install senja
+npm install dentelle
 ```
 
 ## Quick start
@@ -116,7 +116,7 @@ npm install senja
 With JavaScript:
 
 ```js
-import { createRibbon } from "senja";
+import { createRibbon } from "dentelle";
 
 const ribbon = createRibbon({
   target: document.querySelector(".hero"), // default: document.body
@@ -124,7 +124,7 @@ const ribbon = createRibbon({
 });
 ```
 
-The ribbon fills the target and sits behind its content. Senja sets `isolation: isolate` on the target, and `position: relative` when the target is static. `destroy()` puts both back.
+The ribbon fills the target and sits behind its content. Dentelle sets `isolation: isolate` on the target, and `position: relative` when the target is static. `destroy()` puts both back.
 
 The canvas goes in as the target's first child. Selectors like `:first-child`, and sibling rules like Tailwind's `space-y-*`, will count it.
 
@@ -135,20 +135,20 @@ Set the block's CSS background to the preset's `background` color. Your text the
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/senja@0.5"></script>
+<script type="module" src="https://unpkg.com/dentelle@0.6"></script>
 
-<section data-senja="nacreous-cloud">
+<section data-dentelle="nacreous-cloud">
   <h1>Hello</h1>
 </section>
 ```
 
-Every element with a `data-senja` attribute gets a ribbon when the script loads. The value is a preset name or a [short code](#short-codes). An empty attribute uses Blue Hour.
+Every element with a `data-dentelle` attribute gets a ribbon when the script loads. The value is a preset name or a [short code](#short-codes). An empty attribute uses Blue Hour.
 
-A typo never breaks the page. An invalid value logs a `console.warn` that starts with `senja:`, and Senja skips that element.
+A typo never breaks the page. An invalid value logs a `console.warn` that starts with `dentelle:`, and Dentelle skips that element.
 
-The `@0.5` in the URL keeps your page on 0.5. It still gets fixes, but a 0.6 release can't change it.
+The `@0.6` in the URL keeps your page on 0.6. It still gets fixes, but a 0.7 release can't change it.
 
-With a bundler, you can also `import "senja/auto"`, or call `autoInit()` yourself after adding elements to the page.
+With a bundler, you can also `import "dentelle/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
 In a single-page app, call `destroy()` on a ribbon before its block leaves the page, including the ribbons `autoInit()` returns. Each ribbon holds GPU memory until then.
 
@@ -160,20 +160,20 @@ Leave `target` out, or give it `document.body`, and the ribbon goes behind the w
 - `"fixed"`: the ribbon fills the screen and stays there, with the content scrolling over it.
 
 ```js
-import { createRibbon } from "senja";
+import { createRibbon } from "dentelle";
 
 createRibbon({ preset: "afterglow", attachment: "fixed" });
 ```
 
-With HTML only, put `data-senja` on `<body>`. A preset name scrolls with the page. For a fixed ribbon, use a short code made with `attachment: "fixed"`. This one is Blue Hour, fixed:
+With HTML only, put `data-dentelle` on `<body>`. A preset name scrolls with the page. For a fixed ribbon, use a short code made with `attachment: "fixed"`. This one is Blue Hour, fixed:
 
 ```html
-<body data-senja="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">
+<body data-dentelle="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">
 ```
 
-In the [playground](https://quentinecrepont.com/senja), pick the Page preview, then Fixed, and export.
+In the [playground](https://quentinecrepont.com/dentelle), pick the Page preview, then Fixed, and export.
 
-In both modes, the ribbon is one screen in size, never the height of the whole page. Senja draws it in a layer of its own, the first child of `<body>`, and sets `isolation: isolate` on `<body>` to keep that layer behind the content. The layer follows the screen's size, a phone's toolbar included. A scrolling ribbon pauses once it leaves the screen, like a block's.
+In both modes, the ribbon is one screen in size, never the height of the whole page. Dentelle draws it in a layer of its own, the first child of `<body>`, and sets `isolation: isolate` on `<body>` to keep that layer behind the content. The layer follows the screen's size, a phone's toolbar included. A scrolling ribbon pauses once it leaves the screen, like a block's.
 
 Two kinds of page are not handled. A `<body>` with `position: relative` and a margin gets a layer inset by that margin. On a page that scrolls inside `<body>` (`html, body { height: 100% }` with `body { overflow: auto }`), "scroll" behaves like "fixed".
 
@@ -185,7 +185,7 @@ On a block, `attachment` has no effect.
 
 ## Presets
 
-Senja has 3 starting points:
+Dentelle has 3 starting points:
 
 | Preset                | Look                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -196,7 +196,7 @@ Senja has 3 starting points:
 Pick one with `preset`, then change any setting on top of it:
 
 ```js
-import { createRibbon } from "senja";
+import { createRibbon } from "dentelle";
 
 createRibbon({
   target: document.querySelector(".hero"),
@@ -209,7 +209,7 @@ createRibbon({
 
 ## Options
 
-Numbers outside their range are clamped. Any other invalid value throws a `TypeError` before Senja touches the page: a color that isn't hex, an unknown preset or name, a `NaN`, or a `target` that isn't an element. That last one catches a `querySelector` that found nothing, instead of quietly covering the whole page.
+Numbers outside their range are clamped. Any other invalid value throws a `TypeError` before Dentelle touches the page: a color that isn't hex, an unknown preset or name, a `NaN`, or a `target` that isn't an element. That last one catches a `querySelector` that found nothing, instead of quietly covering the whole page.
 
 Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Shape lengths are relative to half the block's height, and `ribbonLength` to its width. Angles are in degrees.
 
@@ -296,7 +296,7 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 `createRibbon()` returns a ribbon you can change, pause or remove:
 
 ```js
-import { createRibbon } from "senja";
+import { createRibbon } from "dentelle";
 
 const ribbon = createRibbon({ target: document.querySelector(".hero") });
 
@@ -310,9 +310,9 @@ ribbon.destroy();
 | Member               | Description                                                                                                                                                       |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `target`             | The block the ribbon lives in.                                                                                                                                    |
-| `update(options)`    | Changes settings. The others keep their value. With `preset`, Senja starts again from that preset, then applies the other options. `quality` can change here too. |
+| `update(options)`    | Changes settings. The others keep their value. With `preset`, Dentelle starts again from that preset, then applies the other options. `quality` can change here too. |
 | `play()` / `pause()` | Resumes or stops the animation. A paused ribbon keeps its last image.                                                                                             |
-| `destroy()`          | Removes the canvas, or the page's layer, and puts back the styles Senja changed. After `destroy()`, `autoInit()` can set the element up again.                    |
+| `destroy()`          | Removes the canvas, or the page's layer, and puts back the styles Dentelle changed. After `destroy()`, `autoInit()` can set the element up again.                    |
 | `getSettings()`      | The settings in use, as a frozen object. Change them with `update()`.                                                                                             |
 | `getMetrics()`       | `{ fps, qualityLevel, renderer }`. `renderer` is `"webgl2"` or `"css"`.                                                                                           |
 
@@ -320,9 +320,9 @@ ribbon.destroy();
 
 ## Short codes
 
-A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`. Use it as the `preset` option, or as a `data-senja` value.
+A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`. Use it as the `preset` option, or as a `data-dentelle` value.
 
-The [playground](https://quentinecrepont.com/senja) writes them for you. Tune a ribbon, then export it as a short code, a link, HTML, npm, JSON, or a text to paste into Claude Code. It also opens a settings JSON file, so you can tune it again.
+The [playground](https://quentinecrepont.com/dentelle) writes them for you. Tune a ribbon, then export it as a short code, a link, HTML, npm, JSON, or a text to paste into Claude Code. It also opens a settings JSON file, so you can tune it again.
 
 ```js
 import {
@@ -330,7 +330,7 @@ import {
   encodeSettings,
   decodeSettings,
   ribbonPresets,
-} from "senja";
+} from "dentelle";
 
 const code = encodeSettings({ ...ribbonPresets["blue-hour"], threads: 90 });
 // "s1.eyJ0aHJlYWRzIjo5MH0": only the differences from Blue Hour are stored.
@@ -340,10 +340,10 @@ decodeSettings(code); // { threads: 90 }
 ```
 
 ```html
-<section data-senja="s1.eyJ0aHJlYWRzIjo5MH0"></section>
+<section data-dentelle="s1.eyJ0aHJlYWRzIjo5MH0"></section>
 ```
 
-An invalid code throws `senja: invalid code`.
+An invalid code throws `dentelle: invalid code`.
 
 A code keeps its meaning across releases. `s1.` codes are always read against Blue Hour as it is in 0.1, even if a later version tunes Blue Hour.
 
@@ -359,13 +359,13 @@ A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) 
 
 ## Performance
 
-With `quality: "auto"`, the default, Senja measures its frames one second at a time. When they run late, it steps down a level. When one second runs very late, it doesn't wait for a second one, and from level 0 it goes straight to level 2. When they stay smooth, it steps back up.
+With `quality: "auto"`, the default, Dentelle measures its frames one second at a time. When they run late, it steps down a level. When one second runs very late, it doesn't wait for a second one, and from level 0 it goes straight to level 2. When they stay smooth, it steps back up.
 
-Sometimes the slowdown doesn't come from Senja: a busy page, or a phone in battery saving mode. Before stepping down, Senja checks that a lower level actually helps. If it doesn't, it keeps the current quality.
+Sometimes the slowdown doesn't come from Dentelle: a busy page, or a phone in battery saving mode. Before stepping down, Dentelle checks that a lower level actually helps. If it doesn't, it keeps the current quality.
 
-When a level runs late again right after Senja stepped back up to it, before it has held 5 smooth seconds, Senja goes back down after one late second, without that check: the level below was smooth a moment ago. Then it waits longer each time before it tries that level again: 10 smooth seconds instead of 5, then 20, 40, and at most a minute. It always tries again, so the quality comes back if the device gets faster.
+When a level runs late again right after Dentelle stepped back up to it, before it has held 5 smooth seconds, Dentelle goes back down after one late second, without that check: the level below was smooth a moment ago. Then it waits longer each time before it tries that level again: 10 smooth seconds instead of 5, then 20, 40, and at most a minute. It always tries again, so the quality comes back if the device gets faster.
 
-Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
+Dentelle draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 
 | Level | Output              | Internal resolution | Lens, halo and blur | Lens samples | Segments per thread |
 | ----- | ------------------- | ------------------- | ------------------- | ------------ | ------------------- |
@@ -376,21 +376,21 @@ Senja draws at most about 60 frames per second, even on a 120 or 144 Hz screen.
 
 The resolution never goes above the screen's own. `"high"` stays on level 0, `"medium"` on level 2 and `"low"` on level 3. `getMetrics().qualityLevel` tells you the level in use.
 
-Weight of the 0.5.1 build, gzip:
+Weight of the 0.6.0 build, gzip:
 
-| Entry                       | Gzip                  |
-| --------------------------- | --------------------- |
-| `senja`                     | 16.7 KB               |
-| `senja/auto`, in a bundler  | 16.9 KB, with `senja` |
-| Script tag (`dist/auto.js`) | 16.4 KB               |
+| Entry                          | Gzip                     |
+| ------------------------------ | ------------------------ |
+| `dentelle`                     | 16.7 KB                  |
+| `dentelle/auto`, in a bundler  | 16.9 KB, with `dentelle` |
+| Script tag (`dist/auto.js`)    | 16.4 KB                  |
 
 That's the budget: a later version that grows more than 10% has to say why.
 
-The script tag loads one file with no imports, so it also works when a CDN serves it or you copy it alone to your site. In a bundler, `senja/auto` runs on the same code as `senja`: a page that uses both loads Senja once.
+The script tag loads one file with no imports, so it also works when a CDN serves it or you copy it alone to your site. In a bundler, `dentelle/auto` runs on the same code as `dentelle`: a page that uses both loads Dentelle once.
 
 ## Browser support
 
-Senja needs WebGL2, which current versions of Chrome, Edge, Firefox and Safari have, on desktop and mobile. So far, I've tested it in Chrome on a PC, and on an iPhone.
+Dentelle needs WebGL2, which current versions of Chrome, Edge, Firefox and Safari have, on desktop and mobile. So far, I've tested it in Chrome on a PC, and on an iPhone.
 
 It uses float render targets when the browser has them (`EXT_color_buffer_float`), and 8-bit ones otherwise. Without WebGL2, you get the CSS fallback.
 
@@ -420,7 +420,7 @@ The playground lives in `playground/`. To run it on your machine:
 npm run playground
 ```
 
-It builds the library, copies it next to the page as `playground/senja.js`, then prints the address to open. The page loads its files from `/senja/`, so host the folder at that path, with `playground/senja.js` in it.
+It builds the library, copies it next to the page as `playground/dentelle.js`, then prints the address to open. The page loads its files from `/dentelle/`, so host the folder at that path, with `playground/dentelle.js` in it.
 
 Its checks run in Chrome too:
 
@@ -430,4 +430,4 @@ CHROME_PATH="/path/to/chrome" npm run test:playground
 
 ## License
 
-The Senja library source code is available under the MIT License. The Senja name, branding and demo-site assets are not covered by this license.
+The Dentelle library source code is available under the MIT License. The Dentelle name, branding and demo-site assets are not covered by this license.

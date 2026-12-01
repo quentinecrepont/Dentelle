@@ -42,13 +42,13 @@ export interface FrameInput {
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string, label: string): WebGLShader {
   const shader = gl.createShader(type);
-  if (!shader) throw new RendererError(`senja: could not create the ${label} shader`);
+  if (!shader) throw new RendererError(`dentelle: could not create the ${label} shader`);
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(shader) ?? "no log";
     gl.deleteShader(shader);
-    throw new RendererError(`senja: the ${label} shader does not compile: ${log}`);
+    throw new RendererError(`dentelle: the ${label} shader does not compile: ${log}`);
   }
   return shader;
 }
@@ -60,14 +60,14 @@ function link(
   label: string,
 ): Program {
   const program = gl.createProgram();
-  if (!program) throw new RendererError(`senja: could not create the ${label} program`);
+  if (!program) throw new RendererError(`dentelle: could not create the ${label} program`);
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     const log = gl.getProgramInfoLog(program) ?? "no log";
     gl.deleteProgram(program);
-    throw new RendererError(`senja: the ${label} program does not link: ${log}`);
+    throw new RendererError(`dentelle: the ${label} program does not link: ${log}`);
   }
   const locations = new Map<string, WebGLUniformLocation | null>();
   return {
@@ -339,7 +339,7 @@ export class RibbonRenderer {
   }
 
   #create<T>(resource: T | null): T {
-    if (resource === null) throw new RendererError("senja: could not create the WebGL resources of the ribbon");
+    if (resource === null) throw new RendererError("dentelle: could not create the WebGL resources of the ribbon");
     return resource;
   }
 
