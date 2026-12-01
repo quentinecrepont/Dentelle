@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sillage night trains, a Dentelle demo</title>
+<meta name="description" content="Sillage is a fictional night-train company to the far north of Norway and Sweden. The aurora at its top is Dentelle, an animated ribbon of light for website backgrounds.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Faculty+Glyphic&display=swap" rel="stylesheet">
+<style>
+  /* The whole page is one night sky: the sky color of the village photo at
+     the bottom, so the photo's own sky continues it with no edge. */
+  :root {
+    --night: #090c0f;
+    --frost: #e6e9f2;
+    --mist: #9aa3bd; /* links only: every other text is white */
+    --lamp: #eebf81;
+    --lamp-hover: #f4d3a6;
+    --serif: "Faculty Glyphic", Georgia, serif; /* titles and subtitles: one weight, 400 */
+    --sans: "Switzer", system-ui, sans-serif;
+    --column: 1080px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--night); color: var(--frost); }
+  body { margin: 0; font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 4px; }
+
+  /* The aurora fills the first screen, on the night's color. Its lower part
+     fades into the page's background, from 0% to 100% opacity, so the light
+     never stops at the block's edge. The ribbon's canvas sits at z-index -1
+     in this block, so the fade at -1 too, after it, covers it and not the text. */
+  .aurora { min-height: 100vh; min-height: 100svh; }
+  .aurora::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, transparent 60%, var(--night) 100%);
+  }
+  .sky { padding-top: 14vh; }
+  .wrap { width: min(var(--column), 100% - 40px); margin-inline: auto; }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0; }
+  .brand { font: 400 28px/1 var(--serif); letter-spacing: 0.01em; text-decoration: none; }
+  .top nav { display: flex; align-items: center; gap: 28px; }
+  .top nav a:not(.button) { text-decoration: none; color: var(--mist); }
+  .top nav a:not(.button):hover { color: var(--frost); }
+  .button {
+    display: inline-block; padding: 12px 20px; border-radius: 999px;
+    background: var(--lamp); color: #1a1406; font-weight: 600; text-decoration: none;
+  }
+  .top nav .button { padding: 9px 16px; }
+  /* Every button the same: lamp yellow, lighter on hover, the text stays dark. */
+  .button:hover { background: var(--lamp-hover); color: #1a1406; }
+
+  /* Hero: two cities, one night */
+  .hero { padding: 14vh 0 18vh; }
+  .hero h1 {
+    margin: 0;
+    font: 400 clamp(42px, 6.4vw, 92px)/1.02 var(--serif); letter-spacing: -0.02em;
+  }
+  /* One sentence per line on a wide screen: the two cities face each other. */
+  @media (min-width: 900px) { .hero h1 span { display: block; } }
+  .hero p { max-width: 34em; margin: 32px 0 36px; color: var(--frost); font-size: 19px; }
+
+  section h2 { margin: 0 0 28px; font: 400 clamp(30px, 4vw, 44px)/1.1 var(--serif); letter-spacing: -0.01em; }
+  .section { padding: 0 0 16vh; }
+
+  /* Tonight's departures */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; }
+  th { text-align: left; font-weight: 500; color: var(--frost); font-size: 15px; padding: 0 16px 12px 0; }
+  td { padding: 18px 16px 18px 0; vertical-align: baseline; }
+  .city { font: 400 26px/1.2 var(--serif); display: block; }
+  .station { color: var(--frost); font-size: 15px; }
+  /* Times and journey length share one size: the times stand out by weight alone. */
+  .time, .length { font-size: 22px; }
+  .time { font-weight: 500; }
+  .price { white-space: nowrap; }
+  .price a { color: var(--lamp); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+  /* The night, hour by hour: a real sequence, so the times lead */
+  .night { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+  .night time { display: block; font: 400 34px/1 var(--serif); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  .night p { margin: 0; color: var(--frost); }
+
+  /* Three ways to sleep */
+  .berths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  .berths h3 { margin: 0 0 8px; font: 400 26px/1.2 var(--serif); }
+  .berths p { margin: 0 0 14px; color: var(--frost); }
+  .berths .from { color: var(--frost); }
+
+  /* Footer: the village at the end of the line, at the very bottom. Its text
+     sits in the photo's sky, which is the page's own color. */
+  footer { color: var(--frost); }
+  .footer-text { position: relative; z-index: 1; padding-top: 16vh; }
+  .village {
+    display: block; width: 100%; height: auto; margin-top: -18vw;
+    aspect-ratio: 1672 / 941; object-fit: cover; object-position: 62% bottom;
+  }
+  .last { margin: 0 0 28px; max-width: 16ch; font: 400 clamp(34px, 5.6vw, 64px)/1.05 var(--serif); letter-spacing: -0.015em; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 72px 0 0; padding: 0; list-style: none; }
+  .links a { text-decoration: none; color: var(--mist); }
+  .links a:hover { color: var(--frost); }
+  .note { margin: 28px 0 0; max-width: 44em; color: var(--frost); font-size: 15px; }
+  .note a { color: var(--frost); text-underline-offset: 3px; }
+
+  @media (max-width: 860px) {
+    .night { grid-template-columns: repeat(2, 1fr); }
+    .berths { grid-template-columns: 1fr; gap: 32px; }
+  }
+  @media (max-width: 680px) {
+    body { font-size: 16px; }
+    .top nav a:not(.button) { display: none; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; }
+    tr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; padding: 18px 0; }
+    td { border: 0; padding: 0; }
+    td.from, td.to { grid-column: 1; }
+    td.dep, td.arr { grid-column: 2; text-align: right; }
+    td.from { grid-row: 1; } td.dep { grid-row: 1; }
+    td.to { grid-row: 2; margin-top: 10px; } td.arr { grid-row: 2; margin-top: 10px; }
+    td.length, td.price { grid-row: 3; margin-top: 14px; }
+    td.length { grid-column: 1; }
+    td.price { grid-column: 2; text-align: right; }
+    .night { grid-template-columns: 1fr; gap: 24px; }
+    /* A phone keeps the village tall enough to read: the photo is cropped at its sides. */
+    .village { aspect-ratio: 4 / 3; margin-top: -8vw; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora" id="aurora">
+  <header class="wrap top">
+    <a class="brand" href="#">Sillage</a>
+    <nav aria-label="Main">
+      <a href="#departures">Departures</a>
+      <a href="#berths">Berths</a>
+      <a class="button" href="#departures">Book a berth</a>
+    </nav>
+  </header>
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <h1 id="hero-title"><span>Fall asleep in Trondheim.</span> <span>Wake up in the Arctic.</span></h1>
+    <p>Night trains to the far north of Norway and Sweden. Board after dinner, cross the Arctic Circle in your sleep, and wake up among fjords and snow, where the northern lights come out at night.</p>
+    <a class="button" href="#departures">See tonight's departures</a>
+  </section>
+</div>
+
+<div class="sky">
+  <main>
+
+    <section class="wrap section" id="departures" aria-labelledby="departures-title">
+      <h2 id="departures-title">Tonight's departures</h2>
+      <table>
+        <thead>
+          <tr><th>From</th><th>Departs</th><th>To</th><th>Arrives</th><th>Journey</th><th>Berths</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="from"><span class="city">Stockholm</span><span class="station">Stockholm C</span></td>
+            <td class="dep time">18:10</td>
+            <td class="to"><span class="city">Abisko</span><span class="station">Abisko Turiststation</span></td>
+            <td class="arr time">09:25</td>
+            <td class="length">15 h 15</td>
+            <td class="price"><a href="#berths">from 1 290 kr</a></td>
+          </tr>
+          <tr>
+            <td class="from"><span class="city">Trondheim</span><span class="station">Trondheim S</span></td>
+            <td class="dep time">21:40</td>
+            <td class="to"><span class="city">Bodø</span><span class="station">Bodø stasjon</span></td>
+            <td class="arr time">07:50</td>
+            <td class="length">10 h 10</td>
+            <td class="price"><a href="#berths">from 990 kr</a></td>
+          </tr>
+          <tr>
+            <td class="from"><span class="city">Oslo</span><span class="station">Oslo S</span></td>
+            <td class="dep time">22:55</td>
+            <td class="to"><span class="city">Trondheim</span><span class="station">Trondheim S</span></td>
+            <td class="arr time">06:35</td>
+            <td class="length">7 h 40</td>
+            <td class="price"><a href="#berths">from 790 kr</a></td>
+          </tr>
+          <tr>
+            <td class="from"><span class="city">Oslo</span><span class="station">Oslo S</span></td>
+            <td class="dep time">23:10</td>
+            <td class="to"><span class="city">Bergen</span><span class="station">Bergen stasjon</span></td>
+            <td class="arr time">06:40</td>
+            <td class="length">7 h 30</td>
+            <td class="price"><a href="#berths">from 790 kr</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="wrap section" aria-labelledby="night-title">
+      <h2 id="night-title">Trondheim to Bodø, one night</h2>
+      <ol class="night">
+        <li><time>21:40</time><p>The train leaves Trondheim. Your berth is made up, with a wool duvet and a reading light.</p></li>
+        <li><time>00:30</time><p>Far from the towns, the sky goes dark. If the northern lights come out, the conductor knocks on your door. Just ask when you board.</p></li>
+        <li><time>05:10</time><p>The train crosses the Arctic Circle on the Saltfjellet plateau, past the marker that stands by the line.</p></li>
+        <li><time>07:50</time><p>Bodø, between the harbor and the mountains. The ferry to Lofoten leaves a ten-minute walk away.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap section" id="berths" aria-labelledby="berths-title">
+      <h2 id="berths-title">Three ways to sleep</h2>
+      <div class="berths">
+        <div>
+          <h3>Seat</h3>
+          <p>A wide seat that reclines, with a wool blanket and an eye mask. For a short night or a light budget.</p>
+          <p class="from">From 490 kr</p>
+        </div>
+        <div>
+          <h3>Couchette</h3>
+          <p>A berth in a compartment for four, with fresh sheets and a pillow. Lockable, and women-only on request.</p>
+          <p class="from">From 890 kr</p>
+        </div>
+        <div>
+          <h3>Private cabin</h3>
+          <p>A real bed and a window to yourself, to watch the sky from your pillow. Breakfast is served in the cabin.</p>
+          <p class="from">From 1 890 kr</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap footer-text">
+    <p class="last">The last train tonight leaves Oslo at 23:10.</p>
+    <a class="button" href="#departures">Book a berth</a>
+    <ul class="links">
+      <li><a href="#departures">Departures</a></li>
+      <li><a href="#berths">Berths</a></li>
+      <li><a href="#">Help</a></li>
+      <li><a href="#">Accessibility</a></li>
+    </ul>
+    <p class="note">Sillage is a fictional brand. The aurora at the top is Dentelle, an animated ribbon of light for website backgrounds. <a href="/dentelle">Tune your own in the playground</a>, or read the code <a href="https://github.com/quentinecrepont/Dentelle">on GitHub</a>.</p>
+  </div>
+  <img class="village" src="/dentelle/village.webp" width="1672" height="941" loading="lazy"
+    alt="A red night train with lit windows rounds a snowy bend above a fishing village on a fjord, at night.">
+</footer>
+
+<script type="module">
+  import { createRibbon } from "/dentelle/dentelle.js";
+
+  // The aurora over the first screen: blurred green and blue curtains,
+  // tilted toward the sky, turning slowly. Quentin's settings from the
+  // playground, on the page's night color.
+  createRibbon({
+    target: document.getElementById("aurora"),
+    threads: 34, lineWidth: 6, width: 0.34, amplitude: 0.19, noiseSize: 1.05,
+    noiseDetail: 2, twist: 1.3, turbulence: 1.19, turbulenceSize: 3, curvature: 0.14,
+    ribbonLength: 1.26, endFade: 1, speed: 0.18, motion: "both", noiseType: "perlin",
+    tilt: -85, turn: 35, roll: 6, distance: 0.63, height: 0.36,
+    aperture: 0.45, focus: 0, focusRange: 0, blades: 2, bladeRotation: 0,
+    palette: "custom", background: "#090c0f", colorStops: ["#0084ff", "#00ff04"],
+    iridescence: 0.13, colorMix: 0.32, intensity: 2.5, glow: 2, response: "punchy",
+    blur: "bokeh", blurRadius: 29, bokehBoost: 1, grain: 0, grainSize: 1.3,
+  });
+</script>
+</body>
+</html>

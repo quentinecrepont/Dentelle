@@ -179,3 +179,4 @@ The playground at https://quentinecrepont.com/dentelle exports a short code, a l
 
 - [README](https://github.com/quentinecrepont/Dentelle): full documentation, source and license (MIT for the library source).
 - [Playground](https://quentinecrepont.com/dentelle): tune a ribbon, save it in the browser and export it.
+- [Demo](https://quentinecrepont.com/dentelle/demo.html): Sillage, a fictional night-train site, with an aurora at the top.

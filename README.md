@@ -10,6 +10,8 @@ It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws eve
 
 [Try the playground](https://quentinecrepont.com/dentelle)
 
+[See it on a page](https://quentinecrepont.com/dentelle/demo.html): Sillage, a fictional night-train site, with an aurora at the top.
+
 |                          |                                    |
 | ------------------------ | ---------------------------------- |
 | **Version**              | 0.7.0                              |
