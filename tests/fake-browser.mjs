@@ -4,9 +4,10 @@
  * frames only run when a test advances the clock.
  *
  * Not provided by default: matchMedia (see setReducedMotion), document.fonts,
- * window.visualViewport and the Resize, Intersection and Mutation observers,
- * which Dentelle treats as optional (see useVisualViewport, useResizeObserver and
- * useIntersectionObserver).
+ * and the Resize, Intersection and Mutation observers, which Dentelle treats
+ * as optional (see useResizeObserver and useIntersectionObserver). Nor is
+ * window.visualViewport, which phones have and Dentelle leaves alone (see
+ * useVisualViewport).
  */
 
 /** Size limits of a typical desktop GPU. */

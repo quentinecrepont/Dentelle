@@ -12,12 +12,12 @@ It's a small, open-source TypeScript and WebGL2 library. A GLSL shader draws eve
 
 |                          |                                    |
 | ------------------------ | ---------------------------------- |
-| **Version**              | 0.6.0                              |
+| **Version**              | 0.7.0                              |
 | **Language**             | TypeScript                         |
 | **Renderer**             | WebGL2 / GLSL, with a CSS fallback |
 | **Runtime dependencies** | 0                                  |
 | **Module format**        | ES modules                         |
-| **Weight**               | 16.7 KB gzip                       |
+| **Weight**               | 16.6 KB gzip                       |
 
 ## Why Dentelle
 
@@ -135,7 +135,7 @@ Set the block's CSS background to the preset's `background` color. Your text the
 With HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/dentelle@0.6"></script>
+<script type="module" src="https://unpkg.com/dentelle@0.7"></script>
 
 <section data-dentelle="nacreous-cloud">
   <h1>Hello</h1>
@@ -146,7 +146,7 @@ Every element with a `data-dentelle` attribute gets a ribbon when the script loa
 
 A typo never breaks the page. An invalid value logs a `console.warn` that starts with `dentelle:`, and Dentelle skips that element.
 
-The `@0.6` in the URL keeps your page on 0.6. It still gets fixes, but a 0.7 release can't change it.
+The `@0.7` in the URL keeps your page on 0.7. It still gets fixes, but a 0.8 release can't change it.
 
 With a bundler, you can also `import "dentelle/auto"`, or call `autoInit()` yourself after adding elements to the page.
 
@@ -154,34 +154,29 @@ In a single-page app, call `destroy()` on a ribbon before its block leaves the p
 
 ## On the whole page
 
-Leave `target` out, or give it `document.body`, and the ribbon goes behind the whole page. `attachment` chooses what it does when the visitor scrolls:
-
-- `"scroll"`, the default: the ribbon fills the first screen and scrolls away with the content.
-- `"fixed"`: the ribbon fills the screen and stays there, with the content scrolling over it.
+Leave `target` out, or give it `document.body`, and the ribbon goes behind the whole page. It's one screen in size, never the height of the whole page. It stays on the screen, behind the content, while the page scrolls.
 
 ```js
 import { createRibbon } from "dentelle";
 
-createRibbon({ preset: "afterglow", attachment: "fixed" });
+createRibbon({ preset: "afterglow" });
 ```
 
-With HTML only, put `data-dentelle` on `<body>`. A preset name scrolls with the page. For a fixed ribbon, use a short code made with `attachment: "fixed"`. This one is Blue Hour, fixed:
+With HTML only, `data-dentelle` on `<body>` is enough:
 
 ```html
-<body data-dentelle="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">
+<body data-dentelle="afterglow" style="background-color: #070a14">
 ```
 
-In the [playground](https://quentinecrepont.com/dentelle), pick the Page preview, then Fixed, and export.
+In the [playground](https://quentinecrepont.com/dentelle), pick the Page preview and export.
 
-In both modes, the ribbon is one screen in size, never the height of the whole page. Dentelle draws it in a layer of its own, the first child of `<body>`, and sets `isolation: isolate` on `<body>` to keep that layer behind the content. The layer follows the screen's size, a phone's toolbar included. A scrolling ribbon pauses once it leaves the screen, like a block's.
+Dentelle draws the ribbon in a layer of its own, the first child of `<body>`, and sets `isolation: isolate` on `<body>` to keep that layer behind the content. The layer follows the screen's size, a phone's toolbar included. `destroy()` removes the layer and puts `<body>` back as it was.
 
-Two kinds of page are not handled. A `<body>` with `position: relative` and a margin gets a layer inset by that margin. On a page that scrolls inside `<body>` (`html, body { height: 100% }` with `body { overflow: auto }`), "scroll" behaves like "fixed".
+One kind of page is not handled. A `transform`, `filter`, `contain` or `will-change` on `<html>` or `<body>` ties the layer to the page instead of the screen: it takes the page's height and scrolls away with the content.
 
-`update({ attachment: "fixed" })` switches modes. `update({ preset })` sets `attachment` back to "scroll" like every setting of the preset, so pass `attachment` again to keep a fixed background. `destroy()` removes the layer and puts `<body>` back as it was.
+Give `<body>` the ribbon's `background` color too, as you would a block.
 
-Give `<body>` the ribbon's `background` color too. With `"scroll"`, it's what the visitor sees below the first screen.
-
-On a block, `attachment` has no effect.
+The page's ribbon never scrolls with the content. For a ribbon that scrolls away, put it on a block, such as your first section: `<section data-dentelle="afterglow">`. A block's ribbon already does that, and pauses once it leaves the screen.
 
 ## Presets
 
@@ -215,13 +210,12 @@ Defaults are Blue Hour's. Thread thickness and blur sizes are in CSS pixels. Sha
 
 ### Creation
 
-| Option                 | Type                                    | Default         | Description                                                                                                                                                                                    |
-| ---------------------- | --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `target`               | `HTMLElement`                           | `document.body` | The block that receives the ribbon.                                                                                                                                                            |
-| `attachment`           | `"scroll"`, `"fixed"`                   | `"scroll"`      | For a ribbon on the whole page. `scroll` fills the first screen and scrolls away with the content, `fixed` stays behind it. No effect on a block. See [On the whole page](#on-the-whole-page). |
-| `preset`               | name or short code                      | `"blue-hour"`   | Starting settings.                                                                                                                                                                             |
-| `quality`              | `"auto"`, `"high"`, `"medium"`, `"low"` | `"auto"`        | See [Performance](#performance).                                                                                                                                                               |
-| `respectReducedMotion` | `boolean`                               | `true`          | Shows a still image when the visitor asks for less motion.                                                                                                                                     |
+| Option                 | Type                                    | Default         | Description                                                |
+| ---------------------- | --------------------------------------- | --------------- | ---------------------------------------------------------- |
+| `target`               | `HTMLElement`                           | `document.body` | The block that receives the ribbon.                        |
+| `preset`               | name or short code                      | `"blue-hour"`   | Starting settings.                                         |
+| `quality`              | `"auto"`, `"high"`, `"medium"`, `"low"` | `"auto"`        | See [Performance](#performance).                           |
+| `respectReducedMotion` | `boolean`                               | `true`          | Shows a still image when the visitor asks for less motion. |
 
 ### Shape
 
@@ -347,7 +341,9 @@ An invalid code throws `dentelle: invalid code`.
 
 A code keeps its meaning across releases. `s1.` codes are always read against Blue Hour as it is in 0.1, even if a later version tunes Blue Hour.
 
-A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. In the same way, a code that uses `colorMix`, added in 0.3, needs 0.3 or later, and one that uses `attachment`, added in 0.5, needs 0.5 or later. An older code reads the same in a later release: the added options take their defaults.
+A code that uses options added in 0.2 (`ribbonLength`, `endFade`, `focusRange`) needs 0.2 or later, since 0.1 ignores them. In the same way, a code that uses `colorMix`, added in 0.3, needs 0.3 or later. An older code reads the same in a later release: the added options take their defaults.
+
+A code made with 0.5 or 0.6 that holds `attachment` reads in 0.7 without it: on the whole page, the ribbon is always fixed.
 
 ## Accessibility
 
@@ -376,13 +372,13 @@ Dentelle draws at most about 60 frames per second, even on a 120 or 144 Hz scree
 
 The resolution never goes above the screen's own. `"high"` stays on level 0, `"medium"` on level 2 and `"low"` on level 3. `getMetrics().qualityLevel` tells you the level in use.
 
-Weight of the 0.6.0 build, gzip:
+Weight of the 0.7.0 build, gzip:
 
 | Entry                          | Gzip                     |
 | ------------------------------ | ------------------------ |
-| `dentelle`                     | 16.7 KB                  |
-| `dentelle/auto`, in a bundler  | 16.9 KB, with `dentelle` |
-| Script tag (`dist/auto.js`)    | 16.4 KB                  |
+| `dentelle`                     | 16.6 KB                  |
+| `dentelle/auto`, in a bundler  | 16.8 KB, with `dentelle` |
+| Script tag (`dist/auto.js`)    | 16.3 KB                  |
 
 That's the budget: a later version that grows more than 10% has to say why.
 

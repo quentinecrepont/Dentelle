@@ -35,7 +35,7 @@ test("the README's code is 90 threads on the s1 base", () => {
 });
 
 test("options added after s1 have frozen defaults, which keep the look of 0.1", () => {
-  assert.deepEqual(S1_ADDED, { ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0, attachment: "scroll" });
+  assert.deepEqual(S1_ADDED, { ribbonLength: 3, endFade: 0.24, focusRange: 0, colorMix: 0 });
   assert.ok(Object.isFrozen(S1_ADDED));
   assert.deepEqual(S1_SETTINGS, { ...S1_BASE, ...S1_ADDED });
   assert.ok(Object.isFrozen(S1_SETTINGS));
@@ -57,21 +57,31 @@ test("a code made by 0.2 reads the same, with color mix at its default", () => {
   assert.equal(encodeSettings(settings), code);
 });
 
-test("a code made by 0.3 or 0.4 reads the same, on a scrolling page", () => {
+test("a code made by 0.3 or 0.4 reads the same", () => {
   const code = "s1.eyJjb2xvck1peCI6MC41fQ";
   assert.deepEqual(decodeSettings(code), { colorMix: 0.5 });
   const settings = resolveSettings(decodeSettings(code), S1_SETTINGS);
   assert.deepEqual(settings, { ...S1_SETTINGS, colorMix: 0.5 });
-  assert.equal(settings.attachment, "scroll");
   assert.equal(encodeSettings(settings), code);
 });
 
-test("the README's fixed page is Blue Hour with attachment fixed, and scroll never lands in a code", () => {
-  const code = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
-  assert.equal(encodeSettings({ ...ribbonPresets["blue-hour"], attachment: "fixed" }), code);
-  assert.deepEqual(decodeSettings(code), { attachment: "fixed" });
-  assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), { ...ribbonPresets["blue-hour"], attachment: "fixed" });
-  assert.equal(encodeSettings({ ...ribbonPresets["blue-hour"], attachment: "scroll" }), "s1.e30");
+test("a code made by 0.5 or 0.6 that holds attachment still decodes, to the same ribbon without it", () => {
+  const b64url = (text) => Buffer.from(text).toString("base64url");
+  // 0.6's README code for a fixed Blue Hour page: plain Blue Hour since 0.7.
+  const fixed = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
+  assert.equal(fixed, "s1." + b64url('{"attachment":"fixed"}'));
+  assert.deepEqual(decodeSettings(fixed), { attachment: "fixed" });
+  const settings = resolveSettings(decodeSettings(fixed), S1_SETTINGS);
+  assert.deepEqual(settings, ribbonPresets["blue-hour"]);
+  assert.ok(!("attachment" in settings));
+  assert.equal(encodeSettings(settings), "s1.e30");
+  // With other settings, those still apply; any value of the old key is ignored.
+  for (const attachment of ["fixed", "scroll", "sticky"]) {
+    const code = "s1." + b64url(JSON.stringify({ threads: 90, attachment }));
+    const read = resolveSettings(decodeSettings(code), S1_SETTINGS);
+    assert.deepEqual(read, { ...ribbonPresets["blue-hour"], threads: 90 }, attachment);
+    assert.equal(encodeSettings(read), "s1.eyJ0aHJlYWRzIjo5MH0");
+  }
 });
 
 test("an option at its default never lands in a code", () => {
@@ -90,7 +100,7 @@ test("round-trips every preset", () => {
     assert.ok(isShortCode(code));
     assert.deepEqual(resolveSettings(decodeSettings(code), S1_SETTINGS), p);
   }
-  const shorter = { ...ribbonPresets.afterglow, ribbonLength: 0.6, endFade: 1, focusRange: 0.5, colorMix: 0.5, attachment: "fixed" };
+  const shorter = { ...ribbonPresets.afterglow, ribbonLength: 0.6, endFade: 1, focusRange: 0.5, colorMix: 0.5 };
   assert.deepEqual(resolveSettings(decodeSettings(encodeSettings(shorter)), S1_SETTINGS), shorter);
 });
 

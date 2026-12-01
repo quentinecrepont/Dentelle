@@ -57,7 +57,6 @@ export const CHOICES = Object.freeze({
   palette: Object.freeze(["custom"]),
   blur: Object.freeze(["none", "gaussian", "bokeh"]),
   response: Object.freeze(["soft", "punchy"]),
-  attachment: Object.freeze(["scroll", "fixed"]),
 });
 
 /** @type {readonly string[]} */
@@ -85,7 +84,10 @@ export function hexOrNull(value) {
 /**
  * The library's checks. Null or undefined values count as missing,
  * like the library's `??`, and take their value from `base` (Blue Hour unless
- * given, which must be complete settings). Returns a new complete object, or null.
+ * given, which must be complete settings). Other keys are ignored, as the
+ * library ignores them, whatever their value: a saved entry, link or file
+ * that holds an option a later version dropped still opens. Returns a new
+ * complete object, or null.
  * @param {unknown} input @param {RibbonSettings} [base] @returns {RibbonSettings | null}
  */
 export function checkSettings(input, base = ribbonPresets["blue-hour"]) {

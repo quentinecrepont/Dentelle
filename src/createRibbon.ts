@@ -97,10 +97,18 @@ const isPage = (target: HTMLElement): boolean =>
 
 /**
  * The layer of a ribbon on the whole page, whatever the page's CSS does to
- * the children of <body>: behind the content, out of the way of the pointer
- * and of screen readers, and the size its placement gives it.
+ * the children of <body>: fixed, covering the screen while the page scrolls
+ * over it, behind the content, and out of the way of the pointer and of
+ * screen readers. CSS keeps it the screen's size, a phone's toolbar included.
  */
 const LAYER_STYLE = {
+  position: "fixed",
+  top: "0",
+  right: "0",
+  bottom: "0",
+  left: "0",
+  width: "auto",
+  height: "auto",
   zIndex: "-1",
   pointerEvents: "none",
   margin: "0",
@@ -135,8 +143,9 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       ? matchMedia(REDUCED_MOTION_QUERY)
       : null;
 
-  // On the whole page, the ribbon draws in a layer of its own, the size of the
-  // screen, first in <body>: the block it fills. Anywhere else, in the target.
+  // On the whole page, the ribbon draws in a layer of its own, fixed and the
+  // size of the screen, first in <body>: the block it fills. Anywhere else, in
+  // the target.
   const body = isPage(target) ? document.body : null;
   const layer = body ? document.createElement("div") : null;
   const block = layer ?? target;
@@ -232,40 +241,6 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
     if (layer) return;
     target.style.isolation = original.isolation;
     target.style.position = original.position;
-  }
-
-  /**
-   * Places the page's layer for the attachment in use: at the top of the
-   * page, one window high, so it scrolls away with the content; or fixed,
-   * covering the screen.
-   */
-  function placeLayer(): void {
-    if (!layer) return;
-    const fixed = settings.attachment === "fixed";
-    Object.assign(layer.style, {
-      position: fixed ? "fixed" : "absolute",
-      top: "0",
-      right: fixed ? "0" : "",
-      bottom: fixed ? "0" : "",
-      left: "0",
-      width: fixed ? "auto" : "100%",
-      height: fixed ? "auto" : `${window.innerHeight}px`,
-    });
-  }
-
-  /**
-   * Keeps the scrolling layer one window high, as the window or a phone's
-   * toolbar changes it. A fixed layer follows the screen through CSS. True
-   * when the layer changed size.
-   */
-  function fitLayer(): boolean {
-    if (!layer || settings.attachment !== "scroll") return false;
-    // Pinch zoom may shrink innerHeight on iOS Safari: keep the last size.
-    if ((window.visualViewport?.scale ?? 1) > 1) return false;
-    const height = `${window.innerHeight}px`;
-    if (layer.style.height === height) return false;
-    layer.style.height = height;
-    return true;
   }
 
   function dropSurface(): void {
@@ -486,7 +461,6 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   if (body && layer) {
     layer.setAttribute("aria-hidden", "true");
     Object.assign(layer.style, LAYER_STYLE);
-    placeLayer();
     body.prepend(layer);
     // The layer's z-index of -1 then puts it above the page's background and
     // below its content, whatever <html> and <body> paint.
@@ -538,16 +512,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
 
   // Visibility and size.
   const onVisibilityChange = (): void => sync();
-  const onResize = (): void => {
-    fitLayer();
-    invalidate();
-  };
-  // A phone's toolbar may change the window's height with no resize event on
-  // the window. A pinch zoom sends this one too, with nothing to redraw.
-  const onViewportResize = (): void => {
-    if (fitLayer()) invalidate();
-  };
-  const viewport = layer ? window.visualViewport ?? null : null;
+  const onResize = (): void => invalidate();
   // Both boxes report a plain resize: only the first report of a new size
   // redraws, or a paused block would draw it twice.
   const onBoxResize = (): void => {
@@ -561,7 +526,6 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
   const onMotionChange = (): void => invalidate();
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("resize", onResize);
-  viewport?.addEventListener("resize", onViewportResize);
   reducedMotion?.addEventListener?.("change", onMotionChange);
 
   if (rendersWithWebGL()) {
@@ -596,9 +560,7 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       if (destroyed) return;
       if (updates.quality !== undefined) validateQuality(updates.quality);
       const base = updates.preset === undefined ? settings : resolveBase(updates.preset);
-      const attachment = settings.attachment;
       settings = resolveSettings(updates, base);
-      if (settings.attachment !== attachment) placeLayer();
       if (updates.quality !== undefined) {
         // Auto restarts its sampling from the level in use at this moment.
         // A probe in flight is cut short first, so its level does not stay.
@@ -629,7 +591,6 @@ export function createRibbon(options: RibbonOptions = {}): RibbonInstance {
       destroyed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
-      viewport?.removeEventListener("resize", onViewportResize);
       reducedMotion?.removeEventListener?.("change", onMotionChange);
       intersectionObserver?.disconnect();
       for (const observer of resizeObservers) observer.disconnect();

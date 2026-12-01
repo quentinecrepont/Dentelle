@@ -10,11 +10,12 @@ const blueHour = () => startingSettings("blue-hour");
 const b64url = (text) => Buffer.from(text).toString("base64url");
 
 test("keys and ranges", () => {
-  assert.equal(KEYS.length, 39);
+  assert.equal(KEYS.length, 38);
   assert.equal(KEYS[0], "threads");
-  assert.equal(KEYS.at(-1), "attachment");
+  assert.equal(KEYS.at(-1), "grainSize");
+  assert.ok(!KEYS.includes("attachment"), "gone in 0.7");
   assert.equal(Object.keys(RANGES).length, 31);
-  assert.deepEqual(CHOICES.attachment, ["scroll", "fixed"]);
+  assert.deepEqual(Object.keys(CHOICES), ["motion", "noiseType", "palette", "blur", "response"]);
   assert.deepEqual(RANGES.threads, { min: 1, max: 200, integer: true });
   assert.deepEqual(RANGES.blurRadius, { min: 0, max: 150 });
   assert.deepEqual(RANGES.curvature, { min: -1, max: 1 });
@@ -46,13 +47,18 @@ test("codes", () => {
   }
   assert.equal(fromCode("s1.!!"), null);
   assert.equal(fromCode("x"), null);
-  // The page's background: "scroll" is every starting point's, so only "fixed" lands in a code.
-  for (const { id } of STARTING_POINTS) assert.equal(startingSettings(id).attachment, "scroll");
-  const fixed = { ...blueHour(), attachment: "fixed" };
-  assert.equal(toCode(fixed), "s1." + b64url('{"attachment":"fixed"}'));
-  assert.deepEqual(fromCode(toCode(fixed)), fixed);
-  assert.equal(fromCode("s1." + b64url('{"attachment":"sticky"}')), null);
   assert.equal(fromCode("s1." + b64url('{"threads":"abc"}')), null);
+});
+
+test("a 0.5 or 0.6 code that holds attachment opens, without it", () => {
+  // 0.6's README code for a fixed Blue Hour page: plain Blue Hour since 0.7.
+  assert.equal("s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ", "s1." + b64url('{"attachment":"fixed"}'));
+  for (const attachment of ["fixed", "scroll", "sticky", 1]) {
+    assert.deepEqual(fromCode("s1." + b64url(JSON.stringify({ attachment }))), blueHour(), String(attachment));
+    const settings = fromCode("s1." + b64url(JSON.stringify({ threads: 90, attachment })));
+    assert.deepEqual(settings, { ...blueHour(), threads: 90 });
+    assert.equal(toCode(settings), "s1." + b64url('{"threads":90}'));
+  }
 });
 
 test("checkSettings clamps, rounds and normalizes", () => {
@@ -76,11 +82,19 @@ test("checkSettings refuses bad input", () => {
   const bad = [
     { colorStops: ["#fff"] },
     { colorStops: Array(7).fill("#fff") },
-    { motion: "zzz" }, { attachment: "sticky" }, { attachment: "Fixed" },
+    { motion: "zzz" },
     { threads: "abc" }, { threads: "90" }, { threads: NaN },
     { threads: Infinity }, { background: "red" }, null, [], "s1.e30",
   ];
   for (const input of bad) assert.equal(checkSettings(input), null, JSON.stringify(input));
+});
+
+test("checkSettings ignores 0.5 and 0.6's attachment, whatever its value", () => {
+  for (const attachment of ["fixed", "scroll", "sticky", "Fixed", 1, null]) {
+    const settings = checkSettings({ attachment, twist: 2 });
+    assert.deepEqual(settings, { ...blueHour(), twist: 2 }, String(attachment));
+    assert.ok(!("attachment" in settings));
+  }
 });
 
 test("checkSettings fills from Blue Hour and does not mutate", () => {

@@ -1,11 +1,11 @@
 # Dentelle
 
-> Dentelle 0.6.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer) or behind the whole page. A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.7 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/dentelle
+> Dentelle 0.7.0 is a small open-source TypeScript and WebGL2 library that draws an animated ribbon of light behind one block of a website (a hero, a section, a footer) or behind the whole page. A GLSL shader draws every thread live on the GPU. No video or image to load, no runtime dependencies, ES modules, 16.6 KB gzip. Without WebGL2 it falls back to a CSS gradient. Playground: https://quentinecrepont.com/dentelle
 
 ## Install
 
 - npm: `npm install dentelle`
-- Script tag, no build step: `<script type="module" src="https://unpkg.com/dentelle@0.6"></script>`. The `@0.6` keeps a page on 0.6, which still gets fixes.
+- Script tag, no build step: `<script type="module" src="https://unpkg.com/dentelle@0.7"></script>`. The `@0.7` keeps a page on 0.7, which still gets fixes.
 - In a bundler, `import "dentelle/auto"` runs the `data-dentelle` scan, or call `autoInit()` after adding elements to the page.
 
 ## Quick start
@@ -24,7 +24,7 @@ if (target) {
 HTML only:
 
 ```html
-<script type="module" src="https://unpkg.com/dentelle@0.6"></script>
+<script type="module" src="https://unpkg.com/dentelle@0.7"></script>
 
 <section data-dentelle="nacreous-cloud" style="background-color: #f6f6f4">
   <h1>Hello</h1>
@@ -36,8 +36,8 @@ Every element with a `data-dentelle` attribute gets a ribbon when the script loa
 Notes:
 - The ribbon fills the target and sits behind its content. Dentelle sets `isolation: isolate` on the target, and `position: relative` when the target is static. `destroy()` puts both back.
 - The canvas is the target's first child.
-- On the whole page (no `target`, `target: document.body`, or `data-dentelle` on `<body>`), the ribbon is one screen high, in a layer Dentelle adds as the first child of `<body>`. With `attachment: "scroll"` (the default) it scrolls away with the content, with `"fixed"` it stays behind the content: `createRibbon({ preset: "afterglow", attachment: "fixed" })`.
-- With HTML only, a fixed page ribbon takes a short code made with `attachment: "fixed"` on `<body>`. Blue Hour, fixed: `<body data-dentelle="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">`.
+- On the whole page (no `target`, `target: document.body`, or `data-dentelle` on `<body>`), the ribbon is one screen in size, in a layer Dentelle adds as the first child of `<body>`. It stays on the screen behind the content while the page scrolls: `createRibbon({ preset: "afterglow" })`, or with HTML only `<body data-dentelle="afterglow" style="background-color: #070a14">`.
+- The page's ribbon never scrolls with the content. For a ribbon that scrolls away, put it on a block, such as the first section.
 - Set the block's CSS background to the preset's `background` color, so text stays readable before the script loads or if WebGL fails.
 - In a single-page app, call `destroy()` on a ribbon before its block leaves the page, including the ribbons `autoInit()` returns.
 
@@ -60,7 +60,6 @@ Numbers outside their range are clamped. Any other invalid value throws a `TypeE
 ### Creation
 
 - `target`: HTMLElement, default `document.body`. The block that receives the ribbon.
-- `attachment`: `"scroll"` or `"fixed"`, default `"scroll"`. For a ribbon on the whole page: `"scroll"` fills the first screen and scrolls away with the content, `"fixed"` fills the screen and stays behind the content. No effect on a block.
 - `preset`: a preset name or a short code, default `"blue-hour"`. Starting settings.
 - `quality`: `"auto"`, `"high"`, `"medium"` or `"low"`, default `"auto"`. With `"auto"`, Dentelle watches its frame times, lowers its internal resolution and detail when frames run late and goes back up when the device catches up. The lowest level also caps the output at 2x. It never changes your settings.
 - `respectReducedMotion`: boolean, default `true`. Shows a still image when the visitor asks for less motion, and starts moving again if they turn the preference off while the page is open. Set `false` to ignore the preference.
@@ -147,7 +146,7 @@ Other exports: `isWebGL2Supported()`, `autoInit()`, `ribbonPresets`, `encodeSett
 
 ## Short codes
 
-A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`, followed by base64url JSON that stores only the differences from Blue Hour as it is in 0.1. Use it as the `preset` option or as a `data-dentelle` value. A code keeps its meaning across releases. An invalid code throws `dentelle: invalid code`.
+A short code holds all of a ribbon's settings in one line of text. It starts with `s1.`, followed by base64url JSON that stores only the differences from Blue Hour as it is in 0.1. Use it as the `preset` option or as a `data-dentelle` value. A code keeps its meaning across releases. A code made with 0.5 or 0.6 that holds `attachment` reads in 0.7 without it. An invalid code throws `dentelle: invalid code`.
 
 ```js
 import { createRibbon, encodeSettings, decodeSettings, ribbonPresets } from "dentelle";

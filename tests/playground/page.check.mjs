@@ -11,16 +11,19 @@ before(async () => {
 after(closeAll);
 
 const blueHour = startingSettings("blue-hour");
-const fixed = { ...blueHour, attachment: "fixed" };
+/** 0.6's README code for a fixed Blue Hour page: plain Blue Hour since 0.7. */
+const OLD_FIXED_CODE = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
 
 /**
  * Opens the playground in a fresh context (a clean localStorage), closed when
  * the test ends. The ribbon starts paused (reduced motion), which leaves
- * SwiftShader's time to the page.
+ * SwiftShader's time to the page. `init` runs before the page's own script,
+ * given `initArg`.
  */
-async function open(t, { path, ...options } = {}) {
+async function open(t, { path, init, initArg, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options });
   t.after(() => context.close());
+  if (init) await context.addInitScript(init, initArg);
   const opened = await openPlayground(browser, { context, path });
   return { ...opened, origin: new URL(opened.page.url()).origin };
 }
@@ -28,9 +31,6 @@ async function open(t, { path, ...options } = {}) {
 const text = (page, selector) => page.locator(selector).textContent();
 const pressed = (locator) => locator.getAttribute("aria-pressed");
 const blockButton = (page, id) => page.locator(`.blocks button[data-block="${id}"]`);
-const preset = (page, id) => page.locator(`[data-preset="${id}"]`);
-const choiceShown = (page) => page.locator("#attachment").isVisible();
-const choice = (page, name) => page.getByRole("group", { name: "Page background" }).getByRole("button", { name, exact: true });
 const tab = (page, name) => page.locator("#export-dialog .segmented").getByRole("button", { name, exact: true });
 const PAGE = '.ctx[data-ctx="page"]';
 
@@ -74,6 +74,18 @@ async function openExport(page) {
   await page.waitForFunction(() => document.getElementById("export-dialog").open);
 }
 
+/** The block buttons, the frame and the page's own scroll width, against the window. */
+const fits = (page) => page.evaluate(() => {
+  const [blocks, frame] = [".blocks", ".page"].map((s) => document.querySelector(s).getBoundingClientRect());
+  return {
+    inside: [blocks, frame].every((box) => box.left >= 0 && box.right <= innerWidth),
+    below: frame.top >= blocks.bottom,
+    frameBottom: frame.bottom,
+    innerHeight,
+    sideways: document.scrollingElement.scrollWidth > innerWidth,
+  };
+});
+
 test("Page shows a long mock page, with the ribbon on a layer one screen high", async (t) => {
   const { page, errors } = await open(t);
   const button = blockButton(page, "page");
@@ -101,69 +113,24 @@ test("Page shows a long mock page, with the ribbon on a layer one screen high", 
   assert.deepEqual(errors, []);
 });
 
-test("the Background choice shows only with Page, and is the selected entry's setting", async (t) => {
+test("Page has no Background choice: its layer is always the fixed one", async (t) => {
   const { page, errors } = await open(t);
-  assert.equal(await choiceShown(page), false);
   await blockButton(page, "page").click();
-  assert.equal(await choiceShown(page), true);
-  assert.equal(await pressed(choice(page, "Scrolls with the page")), "true");
-  assert.equal(await pressed(choice(page, "Fixed")), "false");
-  assert.equal(await page.locator(`${PAGE} .block`).evaluate((el) => getComputedStyle(el).position), "relative");
-
-  await choice(page, "Fixed").click();
-  assert.equal(await pressed(choice(page, "Fixed")), "true");
-  assert.equal(await pressed(choice(page, "Scrolls with the page")), "false");
+  assert.equal(await page.getByRole("group", { name: "Page background" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Scrolls with the page" }).count(), 0);
+  assert.equal(await page.locator(".stage button").count(), 4, "the four preview buttons, nothing else");
   assert.equal(await page.locator(`${PAGE} .block`).evaluate((el) => getComputedStyle(el).position), "sticky");
-  // An entry changed: Save now saves something.
-  assert.equal(await page.locator("#save").isDisabled(), false);
-
-  for (const id of ["header", "section", "footer"]) {
-    await blockButton(page, id).click();
-    assert.equal(await choiceShown(page), false, `no Background on ${id}`);
+  // Every starting point shows it the same way.
+  for (const id of ["afterglow", "nacreous-cloud"]) {
+    await page.locator(`[data-preset="${id}"]`).click();
+    assert.equal(await page.locator(`${PAGE} .block`).evaluate((el) => getComputedStyle(el).position), "sticky", id);
   }
-  await blockButton(page, "page").click();
-  assert.equal(await pressed(choice(page, "Fixed")), "true");
-
-  // Each entry has its own; Blue Hour keeps its change for the visit, and Reset takes it back.
-  await preset(page, "afterglow").click();
-  assert.equal(await pressed(choice(page, "Scrolls with the page")), "true");
-  await preset(page, "blue-hour").click();
-  assert.equal(await pressed(choice(page, "Fixed")), "true");
-  await page.locator("#reset").click();
-  assert.equal(await pressed(choice(page, "Scrolls with the page")), "true");
-
-  // Saved like any setting.
-  await choice(page, "Fixed").click();
-  await page.locator("#save").click();
-  await page.locator("#saved input.rename").waitFor();
-  await page.keyboard.press("Enter");
-  assert.equal(await page.locator("#save").isDisabled(), true);
-  await page.reload();
-  await page.locator("#saved .item").first().click();
-  await blockButton(page, "page").click();
-  assert.equal(await pressed(choice(page, "Fixed")), "true");
   assert.deepEqual(errors, []);
 });
 
-test("Scrolls with the page: the layer leaves with the content", async (t) => {
+test("the layer stays behind while the content scrolls over it", async (t) => {
   const { page, errors } = await open(t);
   await blockButton(page, "page").click();
-  await ribbonDrawn(page);
-  await scrollMock(page, 2);
-  const scrolled = await boxes(page);
-  assert.ok(scrolled.layer.bottom <= scrolled.frame.top, `the layer is out of view: ${scrolled.layer.bottom} over ${scrolled.frame.top}`);
-  assert.ok(scrolled.heroBottom <= scrolled.frame.top, "the content scrolled too");
-
-  await scrollMock(page, 0);
-  const back = await boxes(page);
-  near(back.layer.top, back.frame.top, "back at the top");
-  assert.deepEqual(errors, []);
-});
-
-test("Fixed: the layer stays behind while the content scrolls over it", async (t) => {
-  const { page, errors } = await open(t);
-  await blockButton(page, "page").click();
-  await choice(page, "Fixed").click();
   await ribbonDrawn(page);
   for (const screens of [1, 2, 9]) {
     await scrollMock(page, screens);
@@ -173,54 +140,43 @@ test("Fixed: the layer stays behind while the content scrolls over it", async (t
     assert.ok(heroBottom <= frame.top, `the content scrolled, ${screens} screens down`);
   }
   assert.ok((await canvasSpread(page)) > 2, "the ribbon still shows");
-
-  // Back to Scrolls with the page, at the end of the page: the layer is gone.
-  await choice(page, "Scrolls with the page").click();
-  const { frame, layer } = await boxes(page);
-  assert.ok(layer.bottom <= frame.top, "the layer went back to the top of the page");
+  await scrollMock(page, 0);
+  const back = await boxes(page);
+  near(back.layer.top, back.frame.top, "back at the top");
   assert.deepEqual(errors, []);
 });
 
 test("Export with Page gives the <body> snippet, document.body and a block=page link", async (t) => {
   const { page, errors, origin } = await open(t);
   await blockButton(page, "page").click();
-  await choice(page, "Fixed").click();
   await openExport(page);
   const html = await text(page, "#export-text");
-  assert.equal(html, htmlSnippet(fixed, "page"));
-  assert.ok(html.includes(`<body data-dentelle="${toCode(fixed)}" style="background-color: #121315">`));
+  assert.equal(html, htmlSnippet(blueHour, "page"));
+  assert.ok(html.includes('<body data-dentelle="blue-hour" style="background-color: #121315">'));
   assert.ok(html.endsWith("</body>"));
-  assert.equal(await text(page, "#export-link"), buildLink(origin, toCode(fixed), "page"));
-  assert.equal(await text(page, "#export-code"), toCode(fixed));
+  assert.equal(await text(page, "#export-link"), buildLink(origin, toCode(blueHour), "page"));
+  assert.equal(await text(page, "#export-code"), "s1.e30");
 
   await tab(page, "npm").click();
   const npm = await text(page, "#export-text");
-  assert.equal(npm, npmSnippet(fixed, "page", "blue-hour"));
+  assert.equal(npm, npmSnippet(blueHour, "page", "blue-hour"));
   assert.ok(npm.includes("  target: document.body,\n"));
-  assert.ok(npm.includes('  attachment: "fixed",\n'));
+  assert.ok(!npm.includes("attachment"));
   await tab(page, "JSON").click();
-  assert.equal(await page.locator("#export-json").inputValue(), jsonText(fixed));
+  assert.equal(await page.locator("#export-json").inputValue(), jsonText(blueHour));
   await tab(page, "Claude Code").click();
   assert.ok((await text(page, "#export-text")).startsWith("Add a Dentelle ribbon of light behind this site's whole page."));
-
-  // Scrolls with the page is every starting point's own: npm leaves it out.
-  await page.keyboard.press("Escape");
-  await choice(page, "Scrolls with the page").click();
-  await openExport(page);
-  await tab(page, "npm").click();
-  assert.equal(await text(page, "#export-text"), npmSnippet(blueHour, "page", "blue-hour"));
-  assert.ok(!(await text(page, "#export-text")).includes("attachment"));
   assert.deepEqual(errors, []);
 });
 
-test("a link with block=page opens the Page preview, with its Background", async (t) => {
-  const { page, errors, origin } = await open(t, { path: `/dentelle#code=${toCode(fixed)}&block=page` });
+test("a link with block=page opens the Page preview", async (t) => {
+  const edited = { ...blueHour, threads: 90 };
+  const { page, errors, origin } = await open(t, { path: `/dentelle#code=${toCode(edited)}&block=page` });
   assert.equal(await pressed(blockButton(page, "page")), "true");
   assert.equal(await pressed(blockButton(page, "header")), "false");
   assert.equal(await page.locator(PAGE).isVisible(), true);
   assert.equal(await page.locator(`${PAGE} .block canvas`).count(), 1);
-  assert.equal(await choiceShown(page), true);
-  assert.equal(await pressed(choice(page, "Fixed")), "true");
+  assert.equal(await text(page, "#count"), "90 threads");
   assert.equal(await page.evaluate(() => location.hash), "");
 
   // Open a code with a pasted Page link, from the Footer.
@@ -230,20 +186,58 @@ test("a link with block=page opens the Page preview, with its Background", async
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.waitForFunction(() => !document.getElementById("export-dialog").open);
   assert.equal(await pressed(blockButton(page, "page")), "true");
-  assert.equal(await pressed(choice(page, "Scrolls with the page")), "true");
+  assert.equal(await text(page, "#count"), "56 threads");
   assert.deepEqual(errors, []);
 });
 
-test("at 390 x 844, Page and its Background fit, and the mock page scrolls", async (t) => {
+test("a 0.6 link whose code holds attachment opens the same ribbon, without it", async (t) => {
+  const { page, errors } = await open(t, { path: `/dentelle#code=${OLD_FIXED_CODE}&block=page` });
+  assert.equal(await pressed(blockButton(page, "page")), "true");
+  assert.equal(await page.locator("#shared .item").count(), 1, "opened as the shared setting");
+  assert.equal(await text(page, "#count"), "56 threads");
+  assert.equal(await page.locator(`${PAGE} .block`).evaluate((el) => getComputedStyle(el).position), "sticky");
+  await openExport(page);
+  assert.equal(await text(page, "#export-code"), "s1.e30", "exported again, the old key is gone");
+  assert.deepEqual(errors, []);
+});
+
+test("an entry saved with Fixed in 0.6 still opens, unchanged", async (t) => {
+  const { page, errors } = await open(t, {
+    init: (code) => {
+      const entry = { id: "old-fixed", name: "Fixed page", from: "blue-hour", code, free: ["#86a6dc", "#ffffff"] };
+      localStorage.setItem("dentelle.playground.saved", JSON.stringify({ v: 1, entries: [entry] }));
+    },
+    initArg: OLD_FIXED_CODE,
+  });
+  assert.deepEqual(await page.locator("#saved .item .name").allTextContents(), ["Fixed page"]);
+  await page.locator("#saved .item").first().click();
+  assert.equal(await text(page, "#count"), "56 threads");
+  assert.equal(await page.locator("#save").isDisabled(), true, "it reads as saved: nothing to save");
+  await blockButton(page, "page").click();
+  await ribbonDrawn(page);
+  assert.deepEqual(errors, []);
+});
+
+test("the Page preview fits the window, from a wide desktop to a laptop", async (t) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1100, height: 700 }]) {
+    const { page, errors } = await open(t, { viewport });
+    await blockButton(page, "page").click();
+    const at = await fits(page);
+    const size = `${viewport.width} x ${viewport.height}`;
+    assert.equal(at.inside, true, `the buttons and the frame fit across, at ${size}`);
+    assert.equal(at.below, true, `the frame is under the buttons, at ${size}`);
+    assert.ok(at.frameBottom <= at.innerHeight, `the frame ends at ${at.frameBottom} in a ${at.innerHeight} px window, at ${size}`);
+    assert.equal(at.sideways, false, `no sideways scroll, at ${size}`);
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("at 390 x 844, Page fits, and the mock page scrolls under its fixed layer", async (t) => {
   const { page, errors } = await open(t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await blockButton(page, "page").click();
-  assert.equal(await choiceShown(page), true);
-  const fits = await page.evaluate(() => {
-    const boxes = [".blocks", "#attachment", ".page"].map((s) => document.querySelector(s).getBoundingClientRect());
-    return boxes.every((box) => box.left >= 0 && box.right <= innerWidth) && document.scrollingElement.scrollWidth <= innerWidth;
-  });
-  assert.equal(fits, true, "the buttons, the choice and the frame fit, with no sideways scroll");
-  await choice(page, "Fixed").click();
+  const at = await fits(page);
+  assert.equal(at.inside, true, "the buttons and the frame fit");
+  assert.equal(at.sideways, false, "no sideways scroll");
   await scrollMock(page, 2);
   const { frame, layer, heroBottom } = await boxes(page);
   near(layer.top, frame.top, "the fixed layer stays");

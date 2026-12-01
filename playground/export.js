@@ -103,7 +103,7 @@ export function presetValue(settings) {
 export function htmlSnippet(settings, block) {
   const tag = tagOf(block);
   return [
-    '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
+    '<script type="module" src="https://unpkg.com/dentelle@0.7"></script>',
     "",
     `<${tag} data-dentelle="${presetValue(settings)}" style="background-color: ${settings.background}">`,
     "  <!-- Your content -->",

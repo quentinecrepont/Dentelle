@@ -15,7 +15,6 @@
 <!--
   A ribbon on the whole page, for the "page" check in checks.mjs: a page three
   screens long, with one opaque white card in its first screen.
-    ?attachment=scroll (default) or fixed
   The ribbon is window.ribbon; if it cannot be created, window.ribbonError
   holds the message.
 -->
@@ -23,9 +22,8 @@
 <script type="module">
   import { createRibbon } from "/dist/index.js";
 
-  const attachment = new URLSearchParams(location.search).get("attachment") ?? "scroll";
   try {
-    window.ribbon = createRibbon({ attachment, quality: "high" });
+    window.ribbon = createRibbon({ quality: "high" });
   } catch (error) {
     window.ribbonError = String(error);
     console.error(error);

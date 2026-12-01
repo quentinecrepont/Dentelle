@@ -15,7 +15,6 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       palette: "custom", background: "#121315", colorStops: ["#86a6dc", "#ffffff"],
       iridescence: 0, colorMix: 0, intensity: 1, glow: 0.7, response: "punchy",
       blur: "none", blurRadius: 14, bokehBoost: 0.6, grain: 0, grainSize: 1.3,
-      attachment: "scroll",
     }),
     "nacreous-cloud": freeze({
       threads: 90, lineWidth: 1.3, width: 0.32, amplitude: 0.22, noiseSize: 1.5,
@@ -26,7 +25,6 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       palette: "custom", background: "#f6f6f4", colorStops: ["#8fb8ff", "#ff9fc6"],
       iridescence: 0.85, colorMix: 0, intensity: 1, glow: 0.9, response: "punchy",
       blur: "none", blurRadius: 10, bokehBoost: 0.4, grain: 0, grainSize: 1.3,
-      attachment: "scroll",
     }),
     afterglow: freeze({
       threads: 120, lineWidth: 1, width: 0.1, amplitude: 0.05, noiseSize: 2.2,
@@ -37,6 +35,5 @@ export const ribbonPresets: Readonly<Record<RibbonPresetName, Readonly<RibbonSet
       palette: "custom", background: "#070a14", colorStops: AFTERGLOW_STOPS,
       iridescence: 0, colorMix: 0, intensity: 1.3, glow: 1.4, response: "punchy",
       blur: "none", blurRadius: 10, bokehBoost: 0.5, grain: 0, grainSize: 1.5,
-      attachment: "scroll",
     }),
   });

@@ -7,7 +7,6 @@ import {
   encodeSettings,
   isWebGL2Supported,
   ribbonPresets,
-  type RibbonAttachment,
   type RibbonBlur,
   type RibbonInstance,
   type RibbonMetrics,
@@ -42,7 +41,6 @@ const options: RibbonOptions = {
   focusRange: 0.3,
   colorStops: ["#86a6dc", "#ffffff"],
   colorMix: 0.5,
-  attachment: "fixed",
   respectReducedMotion: true,
 };
 
@@ -70,9 +68,20 @@ const updateKeepsPresetNames: Equals<Exclude<RibbonUpdateOptions["preset"], unde
 createRibbon({ preset: 42 });
 // @ts-expect-error "radial" is not a blur
 createRibbon({ blur: "radial" });
-// @ts-expect-error "sticky" is not an attachment
-createRibbon({ attachment: "sticky" });
+// attachment is gone since 0.7: the page's ribbon is always fixed. The
+// library ignores it at run time, but the types no longer offer it.
+// @ts-expect-error attachment is no longer an option
+createRibbon({ attachment: "fixed" });
+// @ts-expect-error nor an update
 ribbon.update({ attachment: "scroll" });
-const attachment: RibbonAttachment = settings.attachment;
+// @ts-expect-error nor a setting
+const attachment: unknown = settings.attachment;
+// @ts-expect-error nor an exported type
+type Attachment = import("dentelle").RibbonAttachment;
+const settingsHaveNoAttachment: "attachment" extends keyof RibbonSettings ? false : true = true;
 
-export { attachment, blueHour, createKeepsPresetNames, decoded, instances, renderer, supported, updateKeepsPresetNames };
+export type { Attachment };
+export {
+  attachment, blueHour, createKeepsPresetNames, decoded, instances, renderer, settingsHaveNoAttachment, supported,
+  updateKeepsPresetNames,
+};

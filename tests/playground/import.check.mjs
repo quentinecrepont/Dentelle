@@ -130,6 +130,26 @@ test("Import opens a JSON file as the temporary entry, named after the file", as
   assert.deepEqual(errors, []);
 });
 
+test("a settings file from 0.5 or 0.6 with attachment opens, without it", async (t) => {
+  const { page, errors } = await open(t);
+  const afterglow = startingSettings("afterglow");
+  // 0.6 wrote the key last. Any value opens, even one 0.6 refused.
+  for (const [name, attachment, threads] of [["fixed-page.json", "fixed", 44], ["odd.json", "sticky", 45]]) {
+    await importByButton(page, file(name, JSON.stringify({ ...afterglow, threads, attachment }, null, 2)));
+    await waitForText(page, "#count", `${threads} threads`);
+    assert.notEqual(await text(page, "#saved-note"), NOT_SETTING, name);
+    assert.deepEqual(await savedList(page), [{ text: `${name.slice(0, -5)}\nNot saved yet`, pressed: "true" }]);
+    assert.equal(await page.getByLabel("Background", { exact: true }).inputValue(), afterglow.background);
+  }
+  // Exported again, it holds no trace of the old key.
+  await page.locator("#export").click();
+  await page.waitForFunction(() => document.getElementById("export-dialog").open);
+  assert.equal(await text(page, "#export-code"), toCode({ ...afterglow, threads: 45 }));
+  await page.locator("#export-dialog .segmented").getByRole("button", { name: "JSON", exact: true }).click();
+  assert.equal(await page.locator("#export-json").inputValue(), jsonText({ ...afterglow, threads: 45 }));
+  assert.deepEqual(errors, []);
+});
+
 test("Save keeps an imported setting under its file's name, numbered when taken", async (t) => {
   const { page, errors } = await open(t);
   await importByButton(page, file("hero-ribbon.json", '{"threads": 33}'));

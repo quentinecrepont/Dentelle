@@ -5,7 +5,6 @@ export type RibbonPalette = "custom";
 export type RibbonBlur = "none" | "gaussian" | "bokeh";
 export type RibbonResponse = "soft" | "punchy";
 export type RibbonQuality = "auto" | "high" | "medium" | "low";
-export type RibbonAttachment = "scroll" | "fixed";
 
 export interface RibbonSettings {
   threads: number;
@@ -46,12 +45,6 @@ export interface RibbonSettings {
   bokehBoost: number;
   grain: number;
   grainSize: number;
-  /**
-   * For a ribbon on the whole page: "scroll" fills the first screen and
-   * scrolls away with the content, "fixed" stays on the screen behind it.
-   * No effect on a block.
-   */
-  attachment: RibbonAttachment;
 }
 
 /** Keys of RibbonSettings whose values are numbers. */

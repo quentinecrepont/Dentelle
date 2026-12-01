@@ -59,23 +59,6 @@
     background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.05));
     box-shadow: 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255,255,255,0.05);
   }
-  /* With Page, the page's Background choice, in the panel's segmented style.
-     It takes a line under the buttons, or where the stage is wide enough,
-     hangs on their right: either way the buttons never move. */
-  .stage-bar { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .attachment { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-  .attachment[hidden] { display: none; }
-  .attachment > span { color: var(--text-2); font-weight: 500; }
-  .attachment .segmented { margin-top: 0; }
-  .attachment .segmented button { flex: none; padding: 7px 12px; }
-  @media (min-width: 1400px) {
-    .attachment { position: absolute; top: 0; bottom: 0; left: calc(100% + 20px); }
-  }
-  /* On a line of its own, the choice's row comes out of the screen's height,
-     so the screen still fits the window. */
-  @media (min-width: 1001px) and (max-width: 1399px) {
-    .stage:has(.attachment:not([hidden])) .page { width: min(100%, calc((100vh - 146px) * 16 / 9)); }
-  }
 
   /* The screen: a browser viewport showing one of three page contexts.
      Sizes follow the screen's width (container units), so every context keeps
@@ -143,18 +126,17 @@
      on the ribbon's background like a <body>. The library's page mode reads
      the real window, so the ribbon goes on a block that plays its layer: one
      screen high (100cqh, the screen being a size container here), first in
-     the page and taking no room in it. "scroll": it sits at the top and
-     leaves with the content. "fixed": sticky, it stays behind while the
-     content scrolls over it; .page-flow, as tall as the page, gives it the
-     room to. The hero stops a little short of a screen, so the next section
-     shows and the page reads as one that scrolls. */
+     the page and taking no room in it. Sticky, it stays behind while the
+     content scrolls over it, as the page's fixed layer does; .page-flow, as
+     tall as the page, gives it the room to. The hero stops a little short of
+     a screen, so the next section shows and the page reads as one that
+     scrolls. */
   .ctx-page { overflow-y: auto; overscroll-behavior: contain; container-type: size; scrollbar-width: thin; }
   .ctx-page.active { display: block; }
   .ctx-page:focus-visible { outline-offset: -2px; }
   .page[data-theme="dark"] .ctx-page { scrollbar-color: rgba(255,255,255,.2) transparent; }
   .page[data-theme="light"] .ctx-page { scrollbar-color: rgba(0,0,0,.2) transparent; }
-  .ctx-page .block { height: 100cqh; margin-bottom: -100cqh; }
-  .ctx-page[data-attachment="fixed"] .block { position: sticky; top: 0; }
+  .ctx-page .block { position: sticky; top: 0; height: 100cqh; margin-bottom: -100cqh; }
   .page-body { position: relative; } /* drawn over the layer */
   .ctx-page .hero { position: relative; min-height: 84cqh; }
   .page-section { padding: 5cqw 7cqw; border-top: 1px solid var(--rule); }
@@ -406,7 +388,6 @@
     .item { padding: 12px 10px; }
     .field { margin-bottom: 16px; }
     .segmented button { padding: 9px 4px; }
-    .attachment .segmented button { padding: 9px 12px; }
     input[type="range"] { height: 30px; }
     input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; }
     input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; }
@@ -470,20 +451,11 @@
 <body>
 <div class="app">
   <main class="stage">
-    <div class="stage-bar">
-      <div class="blocks" role="group" aria-label="Block that receives the script">
-        <button type="button" data-block="header">Header</button>
-        <button type="button" data-block="section">Section</button>
-        <button type="button" data-block="footer">Footer</button>
-        <button type="button" data-block="page">Page</button>
-      </div>
-      <div class="attachment" id="attachment" hidden>
-        <span aria-hidden="true">Background</span>
-        <div class="segmented" role="group" aria-label="Page background">
-          <button type="button" data-attachment="scroll">Scrolls with the page</button>
-          <button type="button" data-attachment="fixed">Fixed</button>
-        </div>
-      </div>
+    <div class="blocks" role="group" aria-label="Block that receives the script">
+      <button type="button" data-block="header">Header</button>
+      <button type="button" data-block="section">Section</button>
+      <button type="button" data-block="footer">Footer</button>
+      <button type="button" data-block="page">Page</button>
     </div>
     <div class="page" id="page" data-theme="dark">
       <div class="ctx ctx-header" data-ctx="header">
@@ -1286,7 +1258,6 @@
       }
     }
     renderBackground();
-    renderAttachment();
     field("free0").classList.toggle("muted", values.colorMode === "afterglow");
     field("free1").classList.toggle("muted", values.colorMode === "afterglow");
     field("blurRadius").classList.toggle("muted", values.blur === "none");
@@ -1364,7 +1335,6 @@
   let ribbon = null;
   function renderBlock() {
     for (const ctx of page.querySelectorAll(".ctx")) ctx.classList.toggle("active", ctx.dataset.ctx === block);
-    renderAttachment();
     const target = page.querySelector(`.ctx[data-ctx="${block}"] .block`);
     if (ribbon?.target !== target) {
       // The new ribbon comes before the old one goes, so the page's WebGL
@@ -1381,20 +1351,6 @@
   for (const b of document.querySelectorAll(".blocks button")) {
     b.addEventListener("click", () => { block = b.dataset.block; dropNotice(); renderBlock(); });
   }
-
-  // The page's background, the selected entry's `attachment` setting: chosen
-  // next to the preview buttons while Page shows, and shown by the Page
-  // context's layer (see .ctx-page). On a block, the library ignores it.
-  const pageCtx = page.querySelector('.ctx[data-ctx="page"]');
-  const attachmentEl = document.getElementById("attachment");
-  const attachmentButtons = [...attachmentEl.querySelectorAll("button")];
-  function renderAttachment() {
-    const { attachment } = current().settings;
-    attachmentEl.hidden = block !== "page";
-    pageCtx.dataset.attachment = attachment;
-    for (const b of attachmentButtons) b.setAttribute("aria-pressed", String(b.dataset.attachment === attachment));
-  }
-  for (const b of attachmentButtons) b.addEventListener("click", () => change("attachment", b.dataset.attachment));
 
   // --- Export --------------------------------------------------------------------
   // The dialog gives what is on screen, unsaved changes included, for the

@@ -384,113 +384,101 @@ const checks = [
     }
   }],
 
-  ["a ribbon on the whole page scrolls away, or stays fixed", async () => {
+  ["a ribbon on the whole page stays fixed behind the content", async () => {
     // A 640 × 400 window on page.html: three screens long, a white card at
-    // 40, 40 (120 × 80) on Blue Hour's background. In both modes the layer
-    // fills the window, under the card and over the page's background. After
-    // scrolling 1.5 screens, "scroll" has left with the first screen (the
-    // window shows the plain background, and the ribbon is paused) and
-    // "fixed" is still there. Spreads as in the presets check: a ribbon
-    // measures tens of levels, a plain background 0.
+    // 40, 40 (120 × 80) on Blue Hour's background. The layer fills the
+    // window, under the card and over the page's background. After scrolling
+    // 1.5 screens, it is still there, at the top of the window. Spreads as in
+    // the presets check: a ribbon measures tens of levels, a plain background 0.
     const WIDTH = 640;
     const HEIGHT = 400;
     const CARD = { x: 40, y: 40, width: 120, height: 80 };
     const MIN_SPREAD = 4;
-    const MAX_PLAIN_SPREAD = 1;
     const MIN_CARD = 250;
     const parts = [];
     const problems = [];
-    for (const attachment of ["scroll", "fixed"]) {
-      const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
-      page.setDefaultTimeout(PAGE_TIMEOUT_MS);
-      page.on("console", (message) => {
-        if (message.type() === "error") problems.push(`${attachment}: console error: ${message.text()}`);
-      });
-      page.on("pageerror", (error) => problems.push(`${attachment}: page error: ${error.message}`));
-      const layout = () => page.evaluate(() => {
-        const layer = document.body.firstElementChild;
-        const { top, left, width, height } = layer.getBoundingClientRect();
-        const metrics = window.ribbon?.getMetrics();
-        return {
-          error: window.ribbonError ?? null,
-          canvas: layer.querySelector(":scope > canvas") !== null,
-          top, left, width, height,
-          viewWidth: document.documentElement.clientWidth,
-          innerHeight,
-          scrollY,
-          fps: metrics?.fps,
-          renderer: metrics?.renderer,
-        };
-      });
-      /** Spread of the window's luminance, without the card and the scrollbar. */
-      const spreadOf = (shot, viewWidth) => {
-        const values = [];
-        for (let y = 0; y < shot.height; y++) {
-          for (let x = 0; x < viewWidth; x++) {
-            const onCard = x >= CARD.x && x < CARD.x + CARD.width && y >= CARD.y && y < CARD.y + CARD.height;
-            if (!onCard) values.push(shot.at(x, y));
-          }
-        }
-        return standardDeviation(values);
+    const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
+    page.setDefaultTimeout(PAGE_TIMEOUT_MS);
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(`console error: ${message.text()}`);
+    });
+    page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+    const layout = () => page.evaluate(() => {
+      const layer = document.body.firstElementChild;
+      const { top, left, width, height } = layer.getBoundingClientRect();
+      const metrics = window.ribbon?.getMetrics();
+      return {
+        error: window.ribbonError ?? null,
+        canvas: layer.querySelector(":scope > canvas") !== null,
+        top, left, width, height,
+        viewWidth: document.documentElement.clientWidth,
+        innerHeight,
+        scrollY,
+        fps: metrics?.fps,
+        renderer: metrics?.renderer,
       };
-      try {
-        const response = await page.goto(`http://127.0.0.1:${port}/tests/visual/page.html?attachment=${attachment}`);
-        if (!response?.ok()) throw new Error(`page.html answered ${response?.status()}`);
-        await page.waitForFunction(
-          () => window.ribbonError || document.body.firstElementChild?.querySelector(":scope > canvas")?.width > 0,
-          null,
-          { timeout: 60_000 },
-        );
-        await page.waitForTimeout(PLAY_MS / 2);
-        const top = await layout();
-        if (top.error) throw new Error(`the page could not create the ribbon: ${top.error}`);
-        if (top.renderer !== "webgl2") problems.push(`${attachment}: renderer is ${top.renderer}`);
-        if (!top.canvas) problems.push(`${attachment}: no canvas in the first child of <body>`);
-        if (top.top !== 0 || top.left !== 0 || top.width !== top.viewWidth || top.height !== top.innerHeight) {
-          problems.push(`${attachment}: layer at ${top.left}, ${top.top}, ${top.width} × ${top.height} in a ${top.viewWidth} × ${top.innerHeight} window`);
+    });
+    /** Spread of the window's luminance, without the card and the scrollbar. */
+    const spreadOf = (shot, viewWidth) => {
+      const values = [];
+      for (let y = 0; y < shot.height; y++) {
+        for (let x = 0; x < viewWidth; x++) {
+          const onCard = x >= CARD.x && x < CARD.x + CARD.width && y >= CARD.y && y < CARD.y + CARD.height;
+          if (!onCard) values.push(shot.at(x, y));
         }
-        const first = await viewportShot(page, `page-${attachment}-top`);
-        const card = first.at(CARD.x + CARD.width / 2, CARD.y + CARD.height / 2);
-        const ribbon = spreadOf(first, top.viewWidth);
-        if (card < MIN_CARD) problems.push(`${attachment}: the card reads ${card.toFixed(1)}, the ribbon covers it`);
-        if (ribbon < MIN_SPREAD) problems.push(`${attachment}: no ribbon in the window (spread ${ribbon.toFixed(1)})`);
-
-        await page.evaluate(() => window.scrollTo(0, 1.5 * innerHeight));
-        await page.waitForTimeout(PLAY_MS / 2);
-        const down = await layout();
-        const second = await viewportShot(page, `page-${attachment}-scrolled`);
-        const after = spreadOf(second, down.viewWidth);
-        if (attachment === "scroll") {
-          if (down.top !== -down.scrollY) problems.push(`scroll: layer top ${down.top} after scrolling ${down.scrollY} px`);
-          if (after > MAX_PLAIN_SPREAD) problems.push(`scroll: the ribbon is still in the window (spread ${after.toFixed(1)})`);
-          if (down.fps !== 0) problems.push(`scroll: still drawing out of view (${down.fps.toFixed(1)} frames/s)`);
-        } else {
-          if (down.top !== 0) problems.push(`fixed: layer top ${down.top} after scrolling ${down.scrollY} px`);
-          if (after < MIN_SPREAD) problems.push(`fixed: no ribbon in the window after scrolling (spread ${after.toFixed(1)})`);
-        }
-
-        const restored = await page.evaluate(() => {
-          window.ribbon.destroy();
-          return { first: document.body.firstElementChild.tagName, isolation: document.body.style.isolation };
-        });
-        if (restored.first !== "MAIN" || restored.isolation !== "") {
-          problems.push(`${attachment}: after destroy(), <body> starts with ${restored.first}, isolation "${restored.isolation}"`);
-        }
-        parts.push(
-          `${attachment}: card ${card.toFixed(0)}, ribbon spread ${ribbon.toFixed(1)} at the top;`
-            + ` after ${down.scrollY} px, layer top ${down.top}, spread ${after.toFixed(1)}, ${down.fps.toFixed(1)} frames/s`,
-        );
-      } finally {
-        await page.close();
       }
+      return standardDeviation(values);
+    };
+    try {
+      const response = await page.goto(`http://127.0.0.1:${port}/tests/visual/page.html`);
+      if (!response?.ok()) throw new Error(`page.html answered ${response?.status()}`);
+      await page.waitForFunction(
+        () => window.ribbonError || document.body.firstElementChild?.querySelector(":scope > canvas")?.width > 0,
+        null,
+        { timeout: 60_000 },
+      );
+      await page.waitForTimeout(PLAY_MS / 2);
+      const top = await layout();
+      if (top.error) throw new Error(`the page could not create the ribbon: ${top.error}`);
+      if (top.renderer !== "webgl2") problems.push(`renderer is ${top.renderer}`);
+      if (!top.canvas) problems.push("no canvas in the first child of <body>");
+      if (top.top !== 0 || top.left !== 0 || top.width !== top.viewWidth || top.height !== top.innerHeight) {
+        problems.push(`layer at ${top.left}, ${top.top}, ${top.width} × ${top.height} in a ${top.viewWidth} × ${top.innerHeight} window`);
+      }
+      const first = await viewportShot(page, "page-top");
+      const card = first.at(CARD.x + CARD.width / 2, CARD.y + CARD.height / 2);
+      const ribbon = spreadOf(first, top.viewWidth);
+      if (card < MIN_CARD) problems.push(`the card reads ${card.toFixed(1)}, the ribbon covers it`);
+      if (ribbon < MIN_SPREAD) problems.push(`no ribbon in the window (spread ${ribbon.toFixed(1)})`);
+
+      await page.evaluate(() => window.scrollTo(0, 1.5 * innerHeight));
+      await page.waitForTimeout(PLAY_MS / 2);
+      const down = await layout();
+      const second = await viewportShot(page, "page-scrolled");
+      const after = spreadOf(second, down.viewWidth);
+      if (down.scrollY === 0) problems.push("the page did not scroll");
+      if (down.top !== 0 || down.height !== down.innerHeight) {
+        problems.push(`layer at ${down.top}, ${down.height} high, after scrolling ${down.scrollY} px`);
+      }
+      if (after < MIN_SPREAD) problems.push(`no ribbon in the window after scrolling (spread ${after.toFixed(1)})`);
+
+      const restored = await page.evaluate(() => {
+        window.ribbon.destroy();
+        return { first: document.body.firstElementChild.tagName, isolation: document.body.style.isolation };
+      });
+      if (restored.first !== "MAIN" || restored.isolation !== "") {
+        problems.push(`after destroy(), <body> starts with ${restored.first}, isolation "${restored.isolation}"`);
+      }
+      parts.push(
+        `card ${card.toFixed(0)}, ribbon spread ${ribbon.toFixed(1)} at the top;`
+          + ` after ${down.scrollY} px, layer top ${down.top}, spread ${after.toFixed(1)}, ${down.fps.toFixed(1)} frames/s`,
+      );
+    } finally {
+      await page.close();
     }
     return {
       pass: problems.length === 0,
-      detail: describe(
-        `${parts.join("; ")}; need a card ≥ ${MIN_CARD}, a ribbon spread ≥ ${MIN_SPREAD},`
-          + ` a plain window ≤ ${MAX_PLAIN_SPREAD} and 0 frames/s once "scroll" has left`,
-        problems,
-      ),
+      detail: describe(`${parts.join("; ")}; need a card ≥ ${MIN_CARD} and a ribbon spread ≥ ${MIN_SPREAD} before and after scrolling`, problems),
     };
   }],
 

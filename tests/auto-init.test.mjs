@@ -93,11 +93,11 @@ test("destroy keeps a data-dentelle-ready that the page set", () => {
   assert.equal(run().length, 0);
 });
 
-test("data-dentelle on body puts the ribbon on the whole page, in its own layer", () => {
+test("data-dentelle on body puts the ribbon on the whole page, in its own fixed layer", () => {
   const browser = installFakeBrowser();
   const { body } = browser.document;
-  // Blue Hour with attachment "fixed": the README's code.
-  body.dataset.dentelle = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
+  // The README's example.
+  body.dataset.dentelle = "afterglow";
   const content = browser.createTarget();
   body.appendChild(content);
   const [ribbon, ...others] = run();
@@ -107,7 +107,7 @@ test("data-dentelle on body puts the ribbon on the whole page, in its own layer"
   const layer = body.children[0];
   assert.ok(ribbonCanvasOf(layer));
   assert.equal(layer.style.position, "fixed");
-  assert.equal(ribbon.getSettings().attachment, "fixed");
+  assert.deepEqual(ribbon.getSettings(), ribbonPresets.afterglow);
   assert.equal(run().length, 0);
   ribbon.destroy();
   assert.deepEqual(body.children, [content]);
@@ -115,12 +115,18 @@ test("data-dentelle on body puts the ribbon on the whole page, in its own layer"
   assert.equal(body.style.isolation, "");
 });
 
-test("data-dentelle on body with a preset name scrolls with the page", () => {
-  const browser = installFakeBrowser();
-  browser.document.body.dataset.dentelle = "afterglow";
-  const [ribbon] = run();
-  assert.equal(ribbon.getSettings().attachment, "scroll");
-  assert.equal(browser.document.body.children[0].style.position, "absolute");
+test("data-dentelle on body with a 0.5 or 0.6 code that holds attachment: the same ribbon, fixed", () => {
+  const b64url = (text) => Buffer.from(text).toString("base64url");
+  // 0.6's README code for a fixed Blue Hour page, and the same with "scroll".
+  for (const code of ["s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ", "s1." + b64url('{"attachment":"scroll"}')]) {
+    const browser = installFakeBrowser();
+    browser.document.body.dataset.dentelle = code;
+    const [ribbon] = run();
+    assert.ok(ribbon, code);
+    assert.deepEqual(ribbon.getSettings(), ribbonPresets["blue-hour"]);
+    assert.equal(browser.document.body.children[0].style.position, "fixed");
+    ribbon.destroy();
+  }
 });
 
 test("destroying another ribbon on an element that autoInit set up keeps its mark", () => {

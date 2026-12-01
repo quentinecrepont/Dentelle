@@ -18,7 +18,7 @@ test("htmlSnippet", () => {
   assert.equal(
     htmlSnippet(blueHour, "header"),
     [
-      '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
+      '<script type="module" src="https://unpkg.com/dentelle@0.7"></script>',
       "",
       '<header data-dentelle="blue-hour" style="background-color: #121315">',
       "  <!-- Your content -->",
@@ -35,17 +35,15 @@ test("htmlSnippet on the whole page: the ribbon goes on <body>", () => {
   assert.equal(
     htmlSnippet(startingSettings("afterglow"), "page"),
     [
-      '<script type="module" src="https://unpkg.com/dentelle@0.6"></script>',
+      '<script type="module" src="https://unpkg.com/dentelle@0.7"></script>',
       "",
       '<body data-dentelle="afterglow" style="background-color: #070a14">',
       "  <!-- Your content -->",
       "</body>",
     ].join("\n"),
   );
-  // Fixed is no starting point's: it goes in the code.
-  const fixed = { ...blueHour, attachment: "fixed" };
-  assert.ok(htmlSnippet(fixed, "page").includes(
-    '<body data-dentelle="s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" style="background-color: #121315">'));
+  // A starting point needs no code on the whole page: its ribbon is always fixed.
+  assert.ok(htmlSnippet(blueHour, "page").includes('<body data-dentelle="blue-hour" style="background-color: #121315">'));
 });
 
 test("npmSnippet", () => {
@@ -74,7 +72,7 @@ test("npmSnippet", () => {
   assert.ok(motion.includes('    noiseType: "simplex",'));
 });
 
-test("npmSnippet on the whole page: document.body, and attachment only when fixed", () => {
+test("npmSnippet on the whole page: document.body", () => {
   const snippet = (settings) => npmSnippet(settings, "page");
   assert.equal(
     snippet(blueHour),
@@ -89,7 +87,7 @@ test("npmSnippet on the whole page: document.body, and attachment only when fixe
     ].join("\n"),
   );
   assert.equal(
-    snippet({ ...startingSettings("afterglow"), threads: 90, attachment: "fixed" }),
+    snippet({ ...startingSettings("afterglow"), threads: 90 }),
     [
       "// npm install dentelle",
       'import { createRibbon } from "dentelle";',
@@ -98,14 +96,11 @@ test("npmSnippet on the whole page: document.body, and attachment only when fixe
       "  target: document.body,",
       '  preset: "afterglow",',
       "  threads: 90,",
-      '  attachment: "fixed",',
       "});",
     ].join("\n"),
   );
   assert.ok(!snippet(blueHour).includes("querySelector"));
   assert.ok(!snippet(blueHour).includes("if ("));
-  // On a block, a fixed setting still lists its differing key, like any other.
-  assert.ok(npmSnippet({ ...blueHour, attachment: "fixed" }, "header").includes('    attachment: "fixed",'));
 });
 
 test("jsonText", () => {
@@ -125,7 +120,6 @@ test("round trip", () => {
   const all = [
     ...STARTING_POINTS.map((p) => startingSettings(p.id)),
     { ...blueHour, threads: 90, twist: 1.4, colorStops: ["#111111", "#222222", "#333333"] },
-    { ...startingSettings("afterglow"), attachment: "fixed" },
   ];
   for (const s of all) {
     assert.deepEqual(parseImport(toCode(s)), s);
@@ -133,7 +127,29 @@ test("round trip", () => {
     assert.deepEqual(parseImport(buildLink("http://x", toCode(s), "page")), s);
     assert.deepEqual(parseImport(jsonText(s)), s);
   }
-  assert.equal(parseImport('{"attachment": "sticky"}'), null);
+});
+
+test("a 0.5 or 0.6 export that holds attachment opens, without it", () => {
+  const afterglow = startingSettings("afterglow");
+  // A settings file saved by 0.6, with the key last, at any value: even one 0.6 refused.
+  for (const attachment of ["fixed", "scroll", "sticky"]) {
+    const file = JSON.stringify({ ...afterglow, threads: 90, attachment }, null, 2);
+    assert.deepEqual(parseImport(file), { ...afterglow, threads: 90 }, attachment);
+    assert.deepEqual(parseJsonSetting(file), { ...afterglow, threads: 90 });
+  }
+  assert.deepEqual(parseImport('{"attachment": "sticky"}'), blueHour);
+  assert.deepEqual(parseImport('{"preset": "afterglow", "attachment": "fixed"}'), afterglow);
+  assert.equal(parseImport('{"attachment": "fixed", "threads": "abc"}'), null, "the rest is still checked");
+  // 0.6's README code for a fixed Blue Hour page, alone and in a link.
+  const code = "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ";
+  assert.deepEqual(parseImport(code), blueHour);
+  assert.deepEqual(parseImport(buildLink("http://x", code, "page")), blueHour);
+  assert.deepEqual(parseImport(JSON.stringify({ preset: code, threads: 90 })), { ...blueHour, threads: 90 });
+  // What it exports again holds no trace of the old key.
+  const opened = parseImport(code);
+  assert.equal(toCode(opened), "s1.e30");
+  assert.ok(!jsonText(opened).includes("attachment"));
+  assert.equal(htmlSnippet(opened, "page").includes('<body data-dentelle="blue-hour"'), true);
 });
 
 test("parseImport refuses and trims", () => {
@@ -250,11 +266,10 @@ test("claudeText", () => {
   assert.equal(claudeText({ settings: blueHour, block: "section", name: "Blue Hour", origin }), expected);
   assert.ok(claudeText({ settings: blueHour, block: "header", name: "x", origin }).startsWith("Add a Dentelle ribbon of light behind this site's header."));
   assert.ok(claudeText({ settings: blueHour, block: "footer", name: "x", origin }).startsWith("Add a Dentelle ribbon of light behind this site's footer."));
-  const fixed = { ...blueHour, attachment: "fixed" };
-  const page = claudeText({ settings: fixed, block: "page", name: "x", origin });
+  const page = claudeText({ settings: blueHour, block: "page", name: "x", origin });
   assert.ok(page.startsWith("Add a Dentelle ribbon of light behind this site's whole page."));
-  assert.ok(page.includes('"attachment": "fixed"'));
+  assert.ok(!page.includes("attachment"));
   assert.ok(page.includes("createRibbon({ target: document.body, ...settings });"));
-  assert.ok(page.includes(`4. Set <body>'s CSS background to ${fixed.background}, so its text stays`));
-  assert.ok(page.includes(`${buildLink(origin, toCode(fixed), "page")}, export, and replace the file.`));
+  assert.ok(page.includes(`4. Set <body>'s CSS background to ${blueHour.background}, so its text stays`));
+  assert.ok(page.includes(`${buildLink(origin, toCode(blueHour), "page")}, export, and replace the file.`));
 });

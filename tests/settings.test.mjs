@@ -69,18 +69,21 @@ test("color mix is clamped like the other numbers", () => {
   assert.equal(resolveSettings({ colorMix: 0.5 }, DEFAULT_SETTINGS).colorMix, 0.5);
 });
 
-test("attachment is scroll in every preset, and comes last", () => {
-  for (const preset of Object.values(ribbonPresets)) assert.equal(preset.attachment, "scroll");
+test("since 0.7, no preset holds attachment, and grain size comes last", () => {
+  for (const preset of Object.values(ribbonPresets)) assert.ok(!("attachment" in preset));
   for (const settings of [ribbonPresets["blue-hour"], resolveSettings({}, DEFAULT_SETTINGS)]) {
-    assert.equal(Object.keys(settings).at(-1), "attachment");
+    assert.equal(Object.keys(settings).at(-1), "grainSize");
   }
 });
 
-test("attachment is scroll or fixed, and nothing else", () => {
-  assert.equal(resolveSettings({ attachment: "fixed" }, DEFAULT_SETTINGS).attachment, "fixed");
-  assert.equal(resolveSettings({}, { ...DEFAULT_SETTINGS, attachment: "fixed" }).attachment, "fixed");
-  throwsType(() => resolveSettings({ attachment: "sticky" }, DEFAULT_SETTINGS), '"attachment" must be one of "scroll", "fixed"');
-  throwsType(() => resolveSettings({ attachment: 1 }, DEFAULT_SETTINGS), "attachment");
+test("0.5 and 0.6's attachment is ignored, whatever its value", () => {
+  for (const attachment of ["scroll", "fixed", "sticky", 1, null]) {
+    const settings = resolveSettings({ attachment, threads: 90 }, DEFAULT_SETTINGS);
+    assert.deepEqual(settings, { ...DEFAULT_SETTINGS, threads: 90 }, String(attachment));
+    assert.ok(!("attachment" in settings));
+  }
+  // A base that still holds it, as a 0.6 settings object would, does not pass it on.
+  assert.ok(!("attachment" in resolveSettings({}, { ...DEFAULT_SETTINGS, attachment: "fixed" })));
 });
 
 test("clamps numbers to their ranges", () => {

@@ -85,6 +85,15 @@ test("unreadable entries are skipped, and an unknown starting point reads as Blu
   assert.deepEqual(createSavedStore(storage).entries(), [good, { ...dusk, from: "blue-hour" }]);
 });
 
+test("an entry saved by 0.5 or 0.6 with attachment in its code still reads", () => {
+  const storage = fakeStorage();
+  // Saved with Fixed in 0.6: 0.6's README code for a fixed Blue Hour page.
+  const fixed = entry({ name: "Fixed page", code: "s1.eyJhdHRhY2htZW50IjoiZml4ZWQifQ" });
+  const scroll = entry({ name: "Scrolling", code: "s1." + Buffer.from('{"threads":90,"attachment":"scroll"}').toString("base64url") });
+  write(storage, [fixed, scroll]);
+  assert.deepEqual(createSavedStore(storage).entries(), [fixed, scroll]);
+});
+
 test("unreadable entries stay in storage when the list is written", () => {
   const storage = fakeStorage();
   const bad = entry({ code: "s1.!!" });
